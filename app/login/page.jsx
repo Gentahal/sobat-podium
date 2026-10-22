@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { SobatPodiumLogo, GoogleIcon, GitHubIcon } from "@/components/icons/AuthIcons";
 
 export default function LoginPage() {

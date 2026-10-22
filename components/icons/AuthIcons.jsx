@@ -1,24 +1,16 @@
+import Image from "next/image";
+
 export function SobatPodiumLogo({ className = "h-8" }) {
   return (
     <div className={`inline-flex items-center gap-2.5 ${className}`}>
-      {/* Circle Icon Badge */}
-      <div className="w-9 h-9 rounded-full bg-[#0C0C20] flex items-center justify-center shadow-sm">
-        <svg
-          viewBox="0 0 32 32"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="w-5 h-5"
-        >
-          {/* Podium base */}
-          <rect x="5" y="19" width="6" height="8" rx="1.5" fill="#FEC008" />
-          <rect x="13" y="14" width="6" height="13" rx="1.5" fill="#FEDC8A" />
-          <rect x="21" y="17" width="6" height="10" rx="1.5" fill="#D89201" />
-          {/* People/heads on podium */}
-          <circle cx="8" cy="15" r="2.2" fill="#FFFFFF" />
-          <circle cx="16" cy="10" r="2.5" fill="#FFFFFF" />
-          <circle cx="24" cy="13" r="2.2" fill="#FFFFFF" />
-        </svg>
-      </div>
+      <Image
+        src="/images/logo.png"
+        alt="SobatPodium Logo"
+        width={36}
+        height={36}
+        className="w-9 h-9 rounded-full object-contain shrink-0"
+        priority
+      />
       <span className="font-bold text-lg tracking-tight text-[#0C0C20]">
         SOBATPODIUM
       </span>
