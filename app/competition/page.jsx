@@ -3,120 +3,133 @@
 import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Navbar from "../../components/layout/Navbar";
-import { title } from "process";
+import Link from "next/link";
+import {
+  ArrowRight,
+  BadgeCheck,
+  CircleCheck,
+  Flame,
+  GraduationCap,
+  ShieldCheck,
+  Star,
+  Trophy,
+  UserPlus,
+} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+
+import skillLogo from "@/public/images/skill-logo.png";
 
 // ============================================================
 // DATA SECTION
 // ============================================================
 
-const competitions = [
+export const competitions = [
   {
     id: 1,
-    title: "GEMASTIK XVII Cabang UX Design",
-    category: "UI/UX Design",
-    organizer: "Kemendikbudristek",
-    level: "Nasional",
-    deadline: 2,
-    deadlineLabel: "H-2 Penutupan!",
-    urgent: true,
-    rolesNeeded: ["1 Hipster", "1 Hacker"],
-    prize: "TAK 500.000 + Sertifikat",
+    category: "Inovasi Digital (Puspresnas)",
+    title: "LIDM 2026 - Divisi Inovasi Pembelajaran Digital",
+    organizer: "Balai Pengembangan Talenta Indonesia (BPTI) Kemendikbud",
+    daysLeft: 2,
+    rolesNeeded: ["1 Hipster (UI/UX)", "1 Hacker (Web Dev)"],
+    takPoints: 25,
+    prize: "Rp 50 Jt",
   },
   {
     id: 2,
-    title: "LIDM Divisi Inovasi Digital",
     category: "Hackathon",
+    title: "LIDM Divisi Inovasi Digital",
     organizer: "IEEE Indonesia",
-    level: "Internasional",
-    deadline: 8,
-    deadlineLabel: "8 Hari Lagi",
-    urgent: false,
-    rolesNeeded: ["2 Hacker", "1 Hipster", "1 Hustler"],
-    prize: "TAK 1.200.000 + Internship",
+    daysLeft: 8,
+    rolesNeeded: [
+      "2 Hacker (Web Dev)",
+      "1 Hipster (UI/UX)",
+      "1 Hustler (Bisnis)",
+    ],
+    takPoints: 30,
+    prize: "Rp 20 Jt",
   },
   {
     id: 3,
-    title: "UI/UX National Challenge ITB",
     category: "UI/UX Design",
+    title: "UI/UX National Challenge ITB",
     organizer: "ITB Alumni",
-    level: "Nasional",
-    deadline: 14,
-    deadlineLabel: "14 Hari Lagi",
-    urgent: false,
-    rolesNeeded: ["2 Hipster", "1 Hacker"],
-    prize: "TAK 750.000 + Workshop Kit",
+    daysLeft: 14,
+    rolesNeeded: ["2 Hipster (UI/UX)", "1 Hacker (Web Dev)"],
+    takPoints: 20,
+    prize: "Rp 15 Jt",
   },
   {
     id: 4,
-    title: "Business Case Competition BEM",
     category: "Business Case",
+    title: "Business Case Competition BEM",
     organizer: "FE Universitas Indonesia",
-    level: "Nasional",
-    deadline: 5,
-    deadlineLabel: "H-5 Penutupan!",
-    urgent: true,
-    rolesNeeded: ["2 Hustler", "1 Hipster"],
-    prize: "TAK 300.000 + Sertifikat",
+    daysLeft: 5,
+    rolesNeeded: ["2 Hustler (Bisnis)", "1 Hipster (UI/UX)"],
+    takPoints: 15,
+    prize: "Rp 10 Jt",
   },
   {
     id: 5,
-    title: "Hackathon Merdeka Belajar",
     category: "Hackathon",
+    title: "Hackathon Merdeka Belajar",
     organizer: "Kemendikbudristek",
-    level: "Nasional",
-    deadline: 12,
-    deadlineLabel: "12 Hari Lagi",
-    urgent: false,
-    rolesNeeded: ["3 Hacker", "1 Hipster", "1 Hustler"],
-    prize: "TAK 2.000.000 + Beasiswa",
+    daysLeft: 12,
+    rolesNeeded: [
+      "3 Hacker (Web Dev)",
+      "1 Hipster (UI/UX)",
+      "1 Hustler (Bisnis)",
+    ],
+    takPoints: 35,
+    prize: "Rp 40 Jt",
   },
   {
     id: 6,
-    title: "Pitch Deck Competition Startup",
     category: "Business Case",
+    title: "Pitch Deck Competition Startup",
     organizer: "Startup Indonesia",
-    level: "Internasional",
-    deadline: 20,
-    deadlineLabel: "20 Hari Lagi",
-    urgent: false,
-    rolesNeeded: ["1 Hustler", "1 Hipster", "1 Hacker"],
-    prize: "TAK 5.000.000 + Incubator",
+    daysLeft: 20,
+    rolesNeeded: [
+      "1 Hustler (Bisnis)",
+      "1 Hipster (UI/UX)",
+      "1 Hacker (Web Dev)",
+    ],
+    takPoints: 30,
+    prize: "Rp 100 Jt",
   },
   {
     id: 7,
-    title: "Graphic Design Marathon 2026",
     category: "UI/UX Design",
+    title: "Graphic Design Marathon 2026",
     organizer: "DKV Universitas Gadjah Mada",
-    level: "Nasional",
-    deadline: 1,
-    deadlineLabel: "H-1 Penutupan!",
-    urgent: true,
-    rolesNeeded: ["2 Hipster"],
-    prize: "TAK 250.000 + Gallery Exhibit",
+    daysLeft: 1,
+    rolesNeeded: ["2 Hipster (UI/UX)"],
+    takPoints: 10,
+    prize: "Rp 5 Jt",
   },
   {
     id: 8,
-    title: "Data Science Challenge Batch 4",
     category: "IT & Hackathon",
+    title: "Data Science Challenge Batch 4",
     organizer: "Dicoding Indonesia",
-    level: "Nasional",
-    deadline: 10,
-    deadlineLabel: "10 Hari Lagi",
-    urgent: false,
-    rolesNeeded: ["2 Hacker", "1 Researcher"],
-    prize: "TAK 1.500.000 + Certificate",
+    daysLeft: 10,
+    rolesNeeded: ["2 Hacker (Data/ML)", "1 Researcher (Riset)"],
+    takPoints: 25,
+    prize: "Rp 25 Jt",
   },
   {
     id: 9,
-    title: "Social Impact Innovation Cup",
     category: "Business Case",
+    title: "Social Impact Innovation Cup",
     organizer: "Yayasan Sosial Indonesia",
-    level: "Nasional",
-    deadline: 6,
-    deadlineLabel: "H-6 Penutupan!",
-    urgent: true,
-    rolesNeeded: ["1 Hustler", "1 Hipster", "1 Hacker", "1 Researcher"],
-    prize: "TAK 400.000 + Mentoring",
+    daysLeft: 6,
+    rolesNeeded: [
+      "1 Hustler (Bisnis)",
+      "1 Hipster (UI/UX)",
+      "1 Hacker (Web Dev)",
+      "1 Researcher (Riset)",
+    ],
+    takPoints: 15,
+    prize: "Rp 8 Jt",
   },
 ];
 
@@ -142,25 +155,38 @@ const trendingSkills = [
   "Financial Modeling",
 ];
 
-const curationMetrics = [
-  { label: "Lomba Aktif", value: "247", icon: "🏆", change: "+12 bulan ini" },
+const METRICS = [
   {
-    label: "Deadline Terdekat",
-    value: "H-1",
-    icon: "⏰",
-    change: "Graphic Design Marathon",
+    value: "28",
+    label: "Lomba Aktif Terverifikasi",
+    Icon: Trophy,
+    iconClass: "text-goldenrod",
+    Trail: BadgeCheck,
+    trailClass: "text-[#6B7280]",
   },
   {
-    label: "Tim Tersedia",
-    value: "1.240",
-    icon: "👥",
-    change: "+89 minggu ini",
+    value: "6",
+    label: "Tutup Minggu Ini (High Urgency)",
+    Icon: Flame,
+    iconClass: "text-urgent",
+    urgent: true,
+    badge: "H-3",
   },
   {
-    label: "Undangan Terkirim",
-    value: "3.847",
-    icon: "📩",
-    change: "98% diterima",
+    value: "100+",
+    label: "Rata-rata Poin TAK Kampus",
+    Icon: Star,
+    iconClass: "text-amber",
+    Trail: GraduationCap,
+    trailClass: "text-[#6B7280]",
+  },
+  {
+    value: "92%",
+    label: "Tim Terbentuk Bebas Free-Rider",
+    Icon: ShieldCheck,
+    iconClass: "text-available",
+    Trail: CircleCheck,
+    trailClass: "text-available",
   },
 ];
 
@@ -213,23 +239,94 @@ function Breadcrumb({ label = "Lomba" }) {
 
 function FilterChips({ activeFilter, onFilterChange }) {
   return (
-    <div className="max-w-6xl w-full mx-auto px-4">
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 snap-x snap-mandatory">
-        {filterOptions.map((option) => (
+    <div className="flex flex-wrap items-center gap-2.5 mb-2">
+      {filterOptions.map((option) => {
+        const isUrgent = option.includes("Mendesak");
+        const isActive = activeFilter === option;
+
+        let btnClass =
+          "bg-white border border-[#E5E7EB] text-[#6B7280] hover:border-[#D89201] hover:text-[#D89201]";
+
+        if (isActive) {
+          btnClass = "bg-[#D89201] border-[#D89201] text-[#0C0C20]";
+        } else if (isUrgent) {
+          btnClass =
+            "bg-[#FEF2F2] border-[#FEE2E2] text-[#DC2626] hover:bg-[#FEE2E2]";
+        }
+
+        return (
           <button
             key={option}
             onClick={() => onFilterChange(option)}
-            className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeFilter === option
-                ? "bg-[#0C0C20] text-white"
-                : "bg-white border border-[#E5E7EB] text-[#0C0C20] hover:border-[#D89201] hover:text-[#D89201]"
-            }`}
+            className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${btnClass}`}
           >
+            {isUrgent && <span aria-hidden="true">🔥</span>}
             {option}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ============================================================
+// COMPONENT: NeededSkill
+// ============================================================
+
+function KeahlianPalingDibutuhkanCard({ onSkillClick }) {
+  return (
+    <section className="bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-5 sm:p-6">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#0C0C20] text-white text-[11px] sm:text-xs font-semibold tracking-wide">
+          Keahlian Paling Dibutuhkan
+        </span>
+        <Image
+          src={skillLogo}
+          alt="Skill"
+          width={26}
+          height={26}
+          className="shrink-0"
+        />
+      </div>
+
+      <p className="text-xs sm:text-sm text-[#6B7280] mb-5">
+        Klik skill untuk langsung filter lomba yang sesuai:
+      </p>
+
+      {/* Skill Pills */}
+      <div className="flex flex-wrap gap-2">
+        {trendingSkills.map((skill) => (
+          <button
+            key={skill}
+            type="button"
+            onClick={() => onSkillClick?.(skill)}
+            className="px-3 py-1.5 rounded-full bg-[#FEDC8A] border border-[#D89201]/40 shadow-sm text-[#0C0C20] text-[11px] sm:text-xs font-semibold hover:bg-[#FEC008] transition-colors"
+          >
+            {skill}
           </button>
         ))}
       </div>
-    </div>
+
+      <hr className="border-t border-[#E5E7EB] mt-6 mb-4" />
+
+      <Link
+        href="/matchmaking"
+        className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#7A5200] hover:text-[#D89201] transition-colors"
+      >
+        Lihat 24+ Skill Lainnya di Matchmaking
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          className="w-4 h-4"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14m-6-6 6 6-6 6" />
+        </svg>
+      </Link>
+    </section>
   );
 }
 
@@ -237,77 +334,75 @@ function FilterChips({ activeFilter, onFilterChange }) {
 // COMPONENT: CompetitionCard
 // ============================================================
 
-function CompetitionCard({ competition }) {
-  const isUrgent = competition.urgent;
+function CompetitionCard({ competition, onDetail }) {
+  const {
+    category,
+    title,
+    organizer,
+    daysLeft,
+    rolesNeeded,
+    takPoints,
+    prize,
+  } = competition;
+  const urgent = daysLeft <= 7;
 
   return (
-    <article className="bg-white rounded-2xl border border-[#E5E7EB] shadow-sm hover:shadow-md hover:border-[#D89201] hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden group">
-      {/* Card Header: Category + Countdown */}
-      <div className="p-4 pb-3 flex items-start justify-between gap-2">
-        <span
-          className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold tracking-wide ${
-            isUrgent
-              ? "bg-[#FEE2E2] text-[#DC2626] border border-[#DC2626]"
-              : "bg-[#F3F4F6] text-[#0C0C20] border border-[#E5E7EB]"
-          }`}
-        >
-          {competition.category}
+    <article className="rounded-3xl border border-[#E5E7EB] bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3">
+        <span className="rounded-full border border-[#E5E7EB] bg-surface px-3 py-1.5 text-xs font-medium text-dark">
+          {category}
         </span>
         <span
-          className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold tracking-wide ${
-            isUrgent
-              ? "bg-[#FEE2E2] text-[#DC2626] border border-[#DC2626]"
-              : "bg-[#F3F4F6] text-[#0C0C20] border border-[#E5E7EB]"
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold ${
+            urgent
+              ? "border-urgent bg-urgent-bg text-urgent"
+              : "border-[#E5E7EB] bg-surface text-dark"
           }`}
         >
-          {isUrgent && <span>🔥</span>}
-          {isUrgent ? "⏳" : "📅"} {competition.deadlineLabel}
+          <span aria-hidden="true">{urgent ? "⏳" : "📅"}</span>
+          Sisa {daysLeft} Hari{urgent && "!"}
         </span>
       </div>
 
-      {/* Card Body: Title, Organizer, Level */}
-      <div className="px-4 pb-3">
-        <h3 className="text-[15px] font-bold text-[#0C0C20] leading-snug mb-2 group-hover:text-[#D89201] transition-colors">
-          {competition.title}
-        </h3>
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-xs text-[#6B7280]">
-            {competition.organizer}
-          </span>
-          <span className="w-1 h-1 rounded-full bg-[#E5E7EB]"></span>
-          <span
-            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-              competition.level === "Internasional"
-                ? "bg-[#FEDC8A] text-[#0C0C20]"
-                : "bg-[#F3F4F6] text-[#0C0C20] border border-[#E5E7EB]"
-            }`}
+      {/* Body */}
+      <h3 className="mt-4 text-xl font-bold leading-snug text-dark">{title}</h3>
+      <p className="mt-2 text-sm text-[#6B7280]">{organizer}</p>
+
+      <p className="mt-5 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
+        Formasi Dicari:
+      </p>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {rolesNeeded.map((role, i) => (
+          <li
+            key={role}
+            className="rounded-full border border-goldenrod/40 bg-navajo px-3 py-1.5 text-xs font-bold text-dark"
           >
-            {competition.level}
-          </span>
-        </div>
+            {i === 0 && "Butuh: "}
+            {role}
+          </li>
+        ))}
+      </ul>
 
-        {/* Roles Needed */}
-        <div className="flex flex-wrap gap-1.5 mb-3">
-          {competition.rolesNeeded.map((role) => (
-            <span
-              key={role}
-              className="px-2.5 py-1 rounded-full bg-[#FEDC8A] text-[#0C0C20] text-[11px] font-semibold"
-            >
-              {role}
-            </span>
-          ))}
-        </div>
-      </div>
+      <hr className="my-5 border-[#E5E7EB]" />
 
-      {/* Card Footer: Prize + Action */}
-      <div className="px-4 py-3 border-t border-[#E5E7EB] flex items-center justify-between">
-        <span className="text-[11px] text-[#6B7280] font-medium">
-          {competition.prize}
+      {/* Footer */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        <span className="rounded-lg bg-[#EEF0FF] px-3 py-1.5 font-bold text-[#7A5200]">
+          <span aria-hidden="true">🥇</span> {takPoints} Poin TAK
         </span>
-        <button className="bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] text-[11px] font-bold px-4 py-2 rounded-full transition-colors flex items-center gap-1.5 group-hover:shadow-md">
-          Lihat & Cari Tim ↗
-        </button>
+        <span className="size-1 rounded-full bg-[#6B7280]" aria-hidden="true" />
+        <span className="font-medium text-[#6B7280]">Hadiah {prize}</span>
       </div>
+
+      <button
+        type="button"
+        onClick={() => onDetail?.(competition)}
+        className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-[#E5E7EB] bg-surface px-4 py-3.5 text-sm font-bold text-dark transition-colors hover:bg-navajo"
+      >
+        Detail &amp; Cari Tim
+        <ArrowUpRight className="size-4" aria-hidden="true" />
+      </button>
     </article>
   );
 }
@@ -369,142 +464,171 @@ function ErrorState({ onRetry }) {
 }
 
 // ============================================================
-// COMPONENT: KeahlianPalingDibutuhkanCard
-// ============================================================
-
-function KeahlianPalingDibutuhkanCard() {
-  return (
-    <section className="bg-white rounded-2xl border border-[#E5E7EB] shadow-sm p-5">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0C0C20] text-white text-[11px] font-semibold tracking-wide">
-          <span>⚡</span> Keahlian Paling Dibutuhkan
-        </span>
-        <span className="text-[11px] text-[#6B7280] font-medium">
-          Update real-time
-        </span>
-      </div>
-
-      <h3 className="text-sm font-bold text-[#0C0C20] mb-1">
-        Skill yang Paling Dicari Tim
-      </h3>
-      <p className="text-[11px] text-[#6B7280] mb-4">
-        Pilih keahlianmu agar mudah ditemukan rekan tim ideal.
-      </p>
-
-      {/* Skill Pills */}
-      <div className="flex flex-wrap gap-2">
-        {trendingSkills.map((skill) => (
-          <span
-            key={skill}
-            className="px-3 py-1.5 rounded-full bg-[#FEDC8A] border border-[#D89201]/30 text-[#0C0C20] text-[11px] font-semibold cursor-pointer hover:bg-[#FEC008] transition-colors"
-          >
-            {skill}
-          </span>
-        ))}
-      </div>
-
-      {/* Tip */}
-      <div className="bg-[#FFF9EC] border border-[#FEDC8A] rounded-xl p-3 mt-4 flex items-start gap-2.5">
-        <span className="text-sm">💡</span>
-        <p className="text-[11px] text-amber-950 leading-snug">
-          Profil dengan minimal 3 skill memiliki peluang 4x lebih tinggi diajak
-          membentuk tim.
-        </p>
-      </div>
-    </section>
-  );
-}
-
-// ============================================================
 // COMPONENT: MetrikKurasiLombaCard
 // ============================================================
 
-function MetrikKurasiLombaCard() {
+function MetrikKurasiLombaCard({ onExplore, status = "loaded" }) {
   return (
-    <section className="bg-white rounded-2xl border border-[#E5E7EB] shadow-sm p-5">
+    <section className="bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-5 sm:p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0C0C20] text-white text-[11px] font-semibold tracking-wide">
-          <span>📊</span> Metrik Kurasi Lomba
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-surface px-3 py-1 text-[11px] font-semibold text-dark">
+          <span aria-hidden="true">📊</span> Metrik Kurasi Lomba
         </span>
+
+        {/* Dynamic Status Indicator */}
+        {status === "loading" && (
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#D89201]">
+            <span className="size-2 rounded-full bg-[#D89201] animate-pulse" />
+            Syncing...
+          </span>
+        )}
+        {status === "error" && (
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#9CA3AF]">
+            <span className="size-2 rounded-full bg-[#9CA3AF]" />
+            Data Offline
+          </span>
+        )}
+        {status === "loaded" && (
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-available">
+            <span className="size-2 rounded-full bg-available motion-safe:animate-pulse" />
+            Live Sync
+          </span>
+        )}
       </div>
+      <p className="mt-3 text-xs sm:text-sm text-[#6B7280]">
+        Update Real-time Portal Kampus &amp; Puspresnas
+      </p>
 
-      <h3 className="text-sm font-bold text-[#0C0C20] mb-4">
-        Ringkasan Kurasi
-      </h3>
+      {/* Metrics */}
+      <ul className="mt-5 space-y-3">
+        {METRICS.map(
+          ({
+            value,
+            label,
+            Icon,
+            iconClass,
+            Trail,
+            trailClass,
+            urgent,
+            badge,
+          }) => (
+            <li
+              key={label}
+              className={`flex items-center gap-4 rounded-xl border p-3.5 ${
+                urgent
+                  ? "border-urgent/25 bg-urgent-bg"
+                  : "border-[#E5E7EB] bg-surface"
+              } ${status === "loading" ? "animate-pulse opacity-60" : ""}`}
+            >
+              <span
+                className={`grid size-12 shrink-0 place-items-center rounded-full border bg-white ${
+                  urgent ? "border-urgent/25" : "border-[#E5E7EB]"
+                } ${iconClass}`}
+              >
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div
+                  className={`text-2xl font-bold leading-none ${
+                    urgent ? "text-urgent" : "text-dark"
+                  }`}
+                >
+                  {status === "loading" ? "-" : value}
+                </div>
+                <div
+                  className={`mt-1 text-xs font-medium ${
+                    urgent ? "text-urgent" : "text-[#6B7280]"
+                  }`}
+                >
+                  {label}
+                </div>
+              </div>
+              {badge ? (
+                <span className="shrink-0 rounded-full bg-urgent px-2.5 py-1 text-[11px] font-bold text-white">
+                  {badge}
+                </span>
+              ) : (
+                <Trail
+                  className={`size-5 shrink-0 ${trailClass}`}
+                  aria-hidden="true"
+                />
+              )}
+            </li>
+          ),
+        )}
+      </ul>
 
-      {/* Metrics Grid */}
-      <div className="grid grid-cols-2 gap-3">
-        {curationMetrics.map((metric) => (
-          <div
-            key={metric.label}
-            className="bg-[#F3F4F6] rounded-xl p-3 text-center"
-          >
-            <span className="text-lg">{metric.icon}</span>
-            <div className="text-lg font-bold text-[#0C0C20] mt-1">
-              {metric.value}
-            </div>
-            <div className="text-[10px] text-[#6B7280] font-medium mt-0.5">
-              {metric.label}
-            </div>
-            <div className="text-[10px] text-[#D89201] font-semibold mt-1">
-              {metric.change}
-            </div>
-          </div>
-        ))}
+      <hr className="my-5 border-[#E5E7EB]" />
+
+      {/* Bypass Social Anxiety */}
+      <div className="rounded-2xl border border-goldenrod/30 bg-navajo/80 p-5">
+        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-dark">
+          <UserPlus className="size-4" aria-hidden="true" />
+          Bypass Social Anxiety
+        </div>
+        <h3 className="mt-3 text-lg font-bold leading-snug text-dark">
+          Punya Ide tapi Belum Punya Formasi Tim?
+        </h3>
+        <p className="mt-2 max-w-xs text-sm leading-relaxed text-dark/80">
+          Temukan mahasiswa lintas fakultas dengan skill terverifikasi &amp;
+          bebas canggung via matchmaking.
+        </p>
+        <button
+          type="button"
+          onClick={onExplore}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-dark px-4 py-3.5 text-xs font-semibold text-white transition-colors hover:bg-goldenrod"
+        >
+          Eksplor Direktori Mahasiswa
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </button>
       </div>
     </section>
   );
 }
 
 // ============================================================
-// COMPONENT: BypassSocialAnxietyCard
+// COMPONENT: InlineErrorState (Replaces Full-page ErrorState)
 // ============================================================
 
-function BypassSocialAnxietyCard() {
+function InlineErrorState({ onRetry }) {
   return (
-    <section className="bg-white rounded-2xl border border-[#E5E7EB] shadow-sm p-5">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0C0C20] text-white text-[11px] font-semibold tracking-wide">
-          <span>🤝</span> Bypass Social Anxiety
-        </span>
+    <div className="bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-10 text-center flex flex-col items-center justify-center py-16 col-span-1 md:col-span-2">
+      <div className="w-16 h-16 rounded-full bg-[#FEE2E2] flex items-center justify-center mb-5">
+        <svg
+          className="w-8 h-8 text-[#DC2626]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M18.364 5.636a9 9 0 00-12.728 0m1.414 1.414a7 7 0 00-9.9 0m1.414 1.414a5 5 0 00-7.07 0m1.414 1.414a3 3 0 00-4.242 0"
+          />
+        </svg>
       </div>
-
-      <h3 className="text-sm font-bold text-[#0C0C20] mb-1">
-        Formalkan Timmu Tanpa Basa-Basi
+      <h3 className="text-xl font-bold text-[#0C0C20] mb-2">
+        Gagal Memuat Daftar Lomba
       </h3>
-      <p className="text-[11px] text-[#6B7280] mb-4">
-        Tidak perlu canggung DM orang asing. Gunakan undangan formal terstruktur
-        langsung dari platform.
+      <p className="text-sm text-[#6B7280] max-w-md mx-auto mb-8 leading-relaxed">
+        Terjadi kendala saat menyinkronkan data kompetisi dari{" "}
+        <code className="text-[#DC2626]">/public/data/lomba.json</code>. Mohon
+        periksa koneksi internet kampus Anda atau coba muat ulang.
       </p>
-
-      {/* Feature List */}
-      <div className="space-y-3">
-        {socialAnxietyFeatures.map((feature) => (
-          <div
-            key={feature.title}
-            className="flex items-start gap-3 p-3 rounded-xl bg-[#F3F4F6] hover:bg-[#FEDC8A]/30 transition-colors"
-          >
-            <span className="text-xl shrink-0">{feature.icon}</span>
-            <div>
-              <div className="text-xs font-bold text-[#0C0C20]">
-                {feature.title}
-              </div>
-              <div className="text-[11px] text-[#6B7280] mt-0.5">
-                {feature.desc}
-              </div>
-            </div>
-          </div>
-        ))}
+      <div className="flex flex-wrap justify-center gap-3">
+        <button
+          onClick={onRetry}
+          className="bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold py-2.5 px-6 rounded-full text-sm flex items-center gap-2 transition-colors cursor-pointer"
+        >
+          <span>↻</span> Coba Muat Ulang
+        </button>
+        <button className="bg-white hover:bg-gray-50 border border-[#E5E7EB] text-[#0C0C20] font-bold py-2.5 px-6 rounded-full text-sm flex items-center gap-2 transition-colors cursor-pointer">
+          <span>⚑</span> Laporkan Kendala
+        </button>
       </div>
-
-      {/* CTA */}
-      <button className="w-full mt-4 bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] text-xs font-bold py-2.5 rounded-full transition-colors cursor-pointer">
-        Cari Rekan Sekarang ↗
-      </button>
-    </section>
+    </div>
   );
 }
 
@@ -514,72 +638,93 @@ function BypassSocialAnxietyCard() {
 
 function BentoCard() {
   return (
-    <section className="lg:col-span-7 bg-[#0C0C20] rounded-[28px] p-7 sm:p-9 md:p-10 text-white flex flex-col justify-between shadow-lg relative overflow-hidden">
+    <section className="lg:col-span-8 bg-[#0C0C20] rounded-[28px] p-7 sm:p-9 md:p-10 flex flex-col justify-between shadow-lg relative overflow-hidden">
       {/* Subtle radial ambient glow */}
       <div className="absolute -top-24 -right-24 w-80 h-80 bg-[#D89201]/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div>
-        {/* Top Category Badge */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1A1A32] border border-[#2D2D4D] text-[#FEDC8A] text-xs font-semibold tracking-wide mb-6">
-          <span>🏆</span> KOMPETISI PRIORITAS UTAMA • PUSPRESNAS KEMDIKBUDRISTEK
+      <div className="relative z-10">
+        {/* Top Row: Badges */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+          {/* Top Category Badge */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1A1A32] border border-[#D89201]/40 text-[#FEDC8A] text-xs font-semibold tracking-wide">
+            <span>🏆</span> KOMPETISI PRIORITAS UTAMA • PUSPRESNAS
+            KEMDIKBUDRISTEK
+          </div>
+
+          {/* Urgency Badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FEE2E2] border border-[#DC2626] text-[#DC2626] font-bold text-xs">
+            <span>⏰ 🔥</span> Sisa 2 Hari! Ditutup 28 Oktober 2025
+          </div>
         </div>
 
         {/* Main Headline */}
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-white leading-[1.25] mb-4">
-          GEMASTIK XVII: DIVISI UX DESIGN →
+        <h1 className="text-2xl sm:text-3xl md:text-[40px] font-extrabold tracking-tight text-white leading-tight mb-2">
+          GEMASTIK XVII: DIVISI UX DESIGN
         </h1>
 
+        {/* Arrow */}
+        <div className="text-white text-xl mb-6">→</div>
+
         {/* Subtitle Paragraph */}
-        <p className="text-gray-300 text-xs sm:text-sm md:text-[14px] leading-relaxed mb-7 max-w-xl border-b border-[#E5E7EB]">
+        <p className="text-gray-300 text-sm md:text-[15px] leading-relaxed mb-8 max-w-3xl">
           Kompetisi TIK mahasiswa paling bergengsi tingkat nasional. Butuh
           formasi lengkap 3 orang lintas fakultas sebelum batas waktu portal
           kampus ditutup.
         </p>
 
-        {/* Avatar Stack + Active Indicator */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex -space-x-2.5 overflow-hidden">
-            <div className="inline-block h-9 w-9 rounded-full ring-2 ring-[#0C0C20] overflow-hidden bg-amber-200">
-              <Image
-                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&amp;auto=format&amp;fit=crop&amp;q=80"
-                alt="Mahasiswi"
-                width={36}
-                height={36}
-                className="h-full w-full object-cover"
-              />
+        {/* Divider */}
+        <hr className="border-[#2D2D4D] mb-6" />
+
+        {/* Bottom Action Row */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+          {/* Left: Avatar Stack + Active Indicator */}
+          <div className="flex items-center gap-4">
+            <div className="flex -space-x-3 overflow-hidden">
+              <div className="flex items-center justify-center h-10 w-10 rounded-full ring-2 ring-[#0C0C20] bg-[#D89201] text-[#0C0C20] text-xs font-bold z-30">
+                DI
+              </div>
+              <div className="flex items-center justify-center h-10 w-10 rounded-full ring-2 ring-[#0C0C20] bg-[#FEC008] text-[#0C0C20] text-xs font-bold z-20">
+                SI
+              </div>
+              <div className="flex items-center justify-center h-10 w-10 rounded-full ring-2 ring-[#0C0C20] bg-[#F3F4F6] text-[#0C0C20] text-xs font-bold z-10">
+                RA
+              </div>
             </div>
-            <div className="inline-block h-9 w-9 rounded-full ring-2 ring-[#0C0C20] overflow-hidden bg-blue-200">
-              <Image
-                src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=100&amp;auto=format&amp;fit=crop&amp;q=80"
-                alt="Mahasiswa"
-                width={36}
-                height={36}
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div className="inline-block h-9 w-9 rounded-full ring-2 ring-[#0C0C20] overflow-hidden bg-rose-200">
-              <Image
-                src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&amp;auto=format&amp;fit=crop&amp;q=80"
-                alt="Mahasiswi"
-                width={36}
-                height={36}
-                className="h-full w-full object-cover"
-              />
+
+            <div className="text-xs text-white leading-snug max-w-[180px]">
+              <span className="font-bold text-[#FEDC8A]">45+ Mahasiswa</span>{" "}
+              Sedang Mencari Tim untuk Lomba Ini
             </div>
           </div>
 
-          <div className="inline-flex items-start gap-2 px-3.5 py-1.5 text-xs text-white">
-            <span className="font-bold text-[#FEDC8A]">45+ Mahasiswa</span>
-            Sedang Mencari Tim Untuk Lomba ini
+          {/* Middle: Rulebook Link */}
+          <div className="hidden md:block">
+            <a
+              href="#"
+              className="text-white text-sm font-medium underline underline-offset-4 decoration-white/50 hover:decoration-white transition-colors text-center inline-block leading-snug"
+            >
+              Buka Panduan Teknis
+              <br />
+              (Rulebook PDF)
+            </a>
+          </div>
+
+          {/* Right: CTA Button */}
+          <button className="w-full md:w-auto bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold py-3 px-6 rounded-full text-sm transition-colors inline-flex justify-center items-center gap-2 cursor-pointer">
+            Detail & Cari Tim ↗
+          </button>
+
+          {/* Mobile Only: Rulebook Link (ditampilkan di bawah tombol pada layar kecil) */}
+          <div className="block md:hidden w-full text-center mt-2">
+            <a
+              href="#"
+              className="text-white text-xs font-medium underline underline-offset-4 decoration-white/50 hover:decoration-white transition-colors"
+            >
+              Buka Panduan Teknis (Rulebook PDF)
+            </a>
           </div>
         </div>
       </div>
-
-      <div>
-        <a href="" className=""></a>
-      </div>
-
-      {/* Bottom Highlight Testimonial Card */}
     </section>
   );
 }
@@ -598,7 +743,7 @@ export default function CompetitionPage() {
     setData([]);
 
     const timer = setTimeout(() => {
-      const shouldSucceed = true;
+      const shouldSucceed = true; // Set to false to test InlineErrorState
       if (shouldSucceed) {
         setData(competitions);
         setStatus("loaded");
@@ -611,7 +756,6 @@ export default function CompetitionPage() {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     return retry();
   }, [retry]);
 
@@ -630,9 +774,11 @@ export default function CompetitionPage() {
     return true;
   });
 
+  // Limit to exactly 4 competitions
+  const limitedCompetitions = filteredCompetitions.slice(0, 4);
+
   return (
     <div className="min-h-screen bg-white text-[#0C0C20] font-sans">
-      {/* Navigation Bar (reusable, unchanged) */}
       <Navbar
         active="lomba"
         onNavigate={(href) => (window.location.href = href)}
@@ -640,191 +786,74 @@ export default function CompetitionPage() {
         inboxCount={3}
       />
 
-      {/* Main Content */}
       <main className="max-w-6xl w-full mx-auto px-4 py-4">
-        {/* Page Header */}
         <Breadcrumb />
-        {/* State Switcher (for demonstration) */}
-        <div className="flex items-center gap-2 mb-6 pb-4 border-b border-[#E5E7EB]">
-          <span className="text-xs font-semibold text-[#6B7280] mr-2">
-            State Demo:
-          </span>
-          {[
-            {
-              key: "loading",
-              label: "⏳ Loading",
-              color: "bg-[#F3F4F6] text-[#0C0C20]",
-            },
-            {
-              key: "loaded",
-              label: "✅ Loaded",
-              color: "bg-[#D1FAE5] text-[#0C0C20]",
-            },
-            {
-              key: "error",
-              label: "❌ Error",
-              color: "bg-[#FEE2E2] text-[#DC2626]",
-            },
-          ].map((state) => (
-            <button
-              key={state.key}
-              onClick={() => {
-                if (state.key === "loading") {
-                  retry();
-                } else if (state.key === "loaded") {
-                  setData(competitions);
-                  setStatus("loaded");
-                } else {
-                  setStatus("error");
-                  setData([]);
-                }
-              }}
-              className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                status === state.key
-                  ? "ring-2 ring-[#D89201] ring-offset-1"
-                  : ""
-              } ${state.color}`}
-            >
-              {state.label}
-            </button>
-          ))}
+
+        {/* Quick Filter Chips */}
+        <div className="mt-5 mb-6">
+          <FilterChips
+            activeFilter={activeFilter}
+            onFilterChange={setActiveFilter}
+          />
         </div>
 
-        {/* === LOADING STATE === */}
-        {status === "loading" && (
-          <section aria-label="Loading competitions">
-            {/* Skeleton for Hero Bento Card */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-6">
-              <div className="lg:col-span-7 bg-[#0C0C20] rounded-[28px] p-7 sm:p-9 md:p-10 text-white flex flex-col justify-between shadow-lg relative overflow-hidden animate-pulse">
-                <div className="absolute -top-24 -right-24 w-80 h-80 bg-[#D89201]/10 rounded-full blur-3xl pointer-events-none"></div>
-                <div>
-                  <div className="h-6 w-36 rounded-full bg-[#1A1A32] border border-[#2D2D4D] mb-6"></div>
-                  <div className="h-8 w-3/4 rounded bg-[#2A2A4A] mb-4"></div>
-                  <div className="h-4 w-1/2 rounded bg-[#2A2A4A] mb-7"></div>
-                  <div className="flex gap-3">
-                    <div className="h-9 w-9 rounded-full bg-[#2A2A4A]"></div>
-                    <div className="h-9 w-9 rounded-full bg-[#2A2A4A]"></div>
-                    <div className="h-9 w-9 rounded-full bg-[#2A2A4A]"></div>
-                  </div>
-                </div>
-                <div className="h-24 rounded-2xl bg-[#2A2A4A] mt-8"></div>
-              </div>
-              <div className="lg:col-span-5 space-y-5">
-                <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-sm p-5 animate-pulse">
-                  <div className="h-4 w-24 rounded-full bg-[#F3F4F6] mb-4"></div>
-                  <div className="h-5 w-3/4 rounded bg-[#F3F4F6] mb-3"></div>
-                  <div className="h-4 w-1/2 rounded bg-[#F3F4F6]"></div>
-                </div>
-                <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-sm p-5 animate-pulse">
-                  <div className="h-4 w-24 rounded-full bg-[#F3F4F6] mb-4"></div>
-                  <div className="h-5 w-3/4 rounded bg-[#F3F4F6] mb-3"></div>
-                  <div className="h-4 w-1/2 rounded bg-[#F3F4F6]"></div>
-                </div>
-              </div>
-            </div>
-            {/* Skeleton for info cards row */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="bg-white rounded-2xl border border-[#E5E7EB] shadow-sm p-5 animate-pulse"
-                >
-                  <div className="h-4 w-24 rounded-full bg-[#F3F4F6] mb-4"></div>
-                  <div className="h-5 w-3/4 rounded bg-[#F3F4F6] mb-3"></div>
-                  <div className="h-4 w-1/2 rounded bg-[#F3F4F6] mb-4"></div>
-                  <div className="flex gap-2">
-                    <div className="h-6 w-16 rounded-full bg-[#F3F4F6]"></div>
-                    <div className="h-6 w-20 rounded-full bg-[#F3F4F6]"></div>
-                    <div className="h-6 w-14 rounded-full bg-[#F3F4F6]"></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            {/* Skeleton for competition grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <SkeletonCard key={i} />
-              ))}
-            </div>
-          </section>
-        )}
+        {/* Main Layout Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Column: Hero & Mading Digital */}
+          <div className="lg:col-span-8 space-y-6">
+            <BentoCard />
 
-        {/* === ERROR STATE === */}
-        {status === "error" && <ErrorState onRetry={retry} />}
+            {/* Header Mading Digital */}
+            <div className="flex flex-wrap justify-between items-end mt-8 mb-2 gap-4">
+              <h2 className="text-xl font-bold flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#D89201]"></span>
+                Mading Digital Aktif
+              </h2>
 
-        {/* === LOADED STATE === */}
-        {status === "loaded" && (
-          <>
-            {/* Quick Filter Chips */}
-            <FilterChips
-              activeFilter={activeFilter}
-              onFilterChange={setActiveFilter}
-            />
-
-            {/* Hero Bento Card */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-6">
-              <BentoCard />
-
-              {/* Right Column: Quick Stats */}
-              <div className="lg:col-span-5 space-y-5">
-                <MetrikKurasiLombaCard />
-                <BypassSocialAnxietyCard />
-              </div>
-            </div>
-
-            {/* Keahlian Paling Dibutuhkan Card (full width below filters) */}
-            <div className="mt-6">
-              <KeahlianPalingDibutuhkanCard />
-            </div>
-
-            {/* Results count */}
-            <div className="max-w-6xl w-full mx-auto px-4 mt-8 mb-4">
-              <p className="text-xs text-[#6B7280] font-medium">
-                Menampilkan {filteredCompetitions.length} dari {data.length}{" "}
-                lomba
-              </p>
+              {/* Contextual Status Indicators */}
+              {status === "loading" && (
+                <span className="text-xs text-[#D89201] font-medium flex items-center gap-1.5 bg-[#FFFbeb] px-3 py-1 rounded-full border border-[#fde68a]">
+                  <span className="size-2 rounded-full bg-[#D89201] animate-pulse"></span>
+                  Memuat Kompetisi...
+                </span>
+              )}
+              {status === "error" && (
+                <span className="text-xs text-[#DC2626] font-medium flex items-center gap-1.5 bg-[#FEE2E2] px-3 py-1 rounded-full border border-[#fca5a5]">
+                  <span className="size-2 rounded-full bg-[#DC2626]"></span>
+                  Gagal Terhubung
+                </span>
+              )}
+              {status === "loaded" && (
+                <p className="text-sm text-[#6B7280] font-medium">
+                  Menampilkan {limitedCompetitions.length} dari {data.length}{" "}
+                  Lomba
+                </p>
+              )}
             </div>
 
             {/* === MADING DIGITAL AKTIF GRID === */}
-            {filteredCompetitions.length > 0 ? (
-              <section
-                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
-                aria-label="Mading Digital Aktif"
-              >
-                {/* Most urgent card spans 2 columns on md+ */}
-                {filteredCompetitions
-                  .filter((c) => c.urgent)
-                  .slice(0, 1)
-                  .map((competition) => (
-                    <div
-                      key={competition.id}
-                      className="md:col-span-2 lg:col-span-1"
-                    >
-                      <CompetitionCard competition={competition} />
-                    </div>
-                  ))}
+            <section
+              className="grid grid-cols-1 md:grid-cols-2 gap-5"
+              aria-label="Mading Digital Aktif"
+            >
+              {status === "loading" &&
+                Array.from({ length: 4 }).map((_, i) => (
+                  <SkeletonCard key={i} />
+                ))}
 
-                {/* Remaining competitions */}
-                {filteredCompetitions
-                  .filter(
-                    (c) =>
-                      !c.urgent ||
-                      c.id !==
-                        filteredCompetitions
-                          .filter((uc) => uc.urgent)
-                          .slice(0, 1)[0]?.id,
-                  )
-                  .map((competition) => (
-                    <CompetitionCard
-                      key={competition.id}
-                      competition={competition}
-                    />
-                  ))}
-              </section>
-            ) : (
-              /* Empty State */
-              <section className="text-center py-16">
-                <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-sm p-10 max-w-md mx-auto">
+              {status === "error" && <InlineErrorState onRetry={retry} />}
+
+              {status === "loaded" &&
+                limitedCompetitions.length > 0 &&
+                limitedCompetitions.map((competition) => (
+                  <CompetitionCard
+                    key={competition.id}
+                    competition={competition}
+                  />
+                ))}
+
+              {status === "loaded" && limitedCompetitions.length === 0 && (
+                <div className="col-span-1 md:col-span-2 text-center py-16 bg-white rounded-2xl border border-[#E5E7EB] shadow-sm">
                   <span className="text-4xl mb-4 block">🔍</span>
                   <h3 className="text-lg font-bold text-[#0C0C20] mb-2">
                     Tidak Ada Lomba Ditemukan
@@ -839,15 +868,22 @@ export default function CompetitionPage() {
                     Reset Filter
                   </button>
                 </div>
-              </section>
-            )}
-          </>
-        )}
+              )}
+            </section>
+          </div>
+
+          {/* Right Column: Sidebar (Skills, Metrics) */}
+          <div className="lg:col-span-4 space-y-6">
+            <KeahlianPalingDibutuhkanCard />
+            {/* Mengirim status agar badge Live Sync dapat bereaksi */}
+            <MetrikKurasiLombaCard status={status} />
+          </div>
+        </div>
       </main>
 
       {/* Footer */}
       <footer className="max-w-6xl w-full mx-auto px-4 py-6 mt-12 border-t border-[#E5E7EB]">
-        <p className="text-xs text-[#6B7280] text-center">
+        <p className="text-xs text-[#6B7280] text-start">
           © 2026 SobatPodium. Platform Agregator Kompetisi Mahasiswa Indonesia
         </p>
       </footer>
