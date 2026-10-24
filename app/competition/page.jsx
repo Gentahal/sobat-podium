@@ -224,7 +224,7 @@ function Breadcrumb({ label = "Lomba" }) {
         fill="none"
         stroke="currentColor"
         strokeWidth="3"
-        className="w-5 h-5"
+        className="w-4 h-4"
         aria-hidden="true"
       >
         <path d="m9 18 6-6-6-6" />
@@ -710,9 +710,12 @@ function BentoCard() {
           </div>
 
           {/* Right: CTA Button */}
-          <button className="w-full md:w-auto bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold py-3 px-6 rounded-full text-sm transition-colors inline-flex justify-center items-center gap-2 cursor-pointer">
+          <Link
+            href="/detail-competition"
+            className="w-full md:w-auto bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold py-3 px-6 rounded-full text-sm transition-colors inline-flex justify-center items-center gap-2 cursor-pointer"
+          >
             Detail & Cari Tim ↗
-          </button>
+          </Link>
 
           {/* Mobile Only: Rulebook Link (ditampilkan di bawah tombol pada layar kecil) */}
           <div className="block md:hidden w-full text-center mt-2">

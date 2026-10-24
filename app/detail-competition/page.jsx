@@ -179,6 +179,8 @@ export const mockCandidates = [
 // COMPONENT: DetailBreadcrumb
 // ============================================================
 
+import Link from "next/link";
+
 function DetailBreadcrumb() {
   return (
     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
@@ -186,13 +188,17 @@ function DetailBreadcrumb() {
         aria-label="Breadcrumb"
         className="flex items-center gap-2 text-[13px] font-bold text-[#6B7280]"
       >
-        <span className="hover:text-[#D89201] cursor-pointer uppercase transition-colors">
+        <Link 
+          href="/competition" 
+          className="hover:text-[#D89201] cursor-pointer uppercase transition-colors"
+        >
           LOMBA
-        </span>
+        </Link>
         <ChevronRight className="w-4 h-4" />
         <span className="text-[#D89201] uppercase">DETAIL & CARI TIM</span>
         <ChevronRight className="w-4 h-4 text-[#D89201]" />
       </nav>
+      
       <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FEF2F2] border border-[#FEE2E2] text-[#DC2626] font-bold text-xs shadow-sm">
         <span>🚨 🔥</span> H-2 Batas Akhir Submit Kampus
       </div>
