@@ -5,10 +5,10 @@
 // ============================================================
 
 // ------------------------------------------------------------
-// 1. DATA DETAIL LOMBA PRIORITAS UTAMA (GEMASTIK XVII)
+// 1. DATA DETAIL LOMBA PRIORITAS UTAMA (HERO BENTO CARD)
 // Digunakan untuk Bento Hero Card dan Halaman Detail /competition/gemastik
 // ------------------------------------------------------------
-export const gemastikDetail = {
+export const heroCompDetail = {
   id: "gemastik",
   title: "GEMASTIK XVII: DIVISI UX DESIGN",
   category: "UI/UX & HCD • Puspresnas Kemdikbudristek",
@@ -36,8 +36,9 @@ export const gemastikDetail = {
   note: "Harus 3 mahasiswa aktif satu perguruan tinggi (diperbolehkan lintas fakultas/jurusan).",
 };
 
-// Default detailData (alias untuk gemastikDetail agar kompatibel)
-export const detailData = gemastikDetail;
+// Alias untuk kompatibilitas
+export const gemastikDetail = heroCompDetail;
+export const detailData = heroCompDetail;
 
 // ------------------------------------------------------------
 // 2. DAFTAR SEMUA LOMBA (MADING DIGITAL / KATALOG LOMBA)
@@ -184,32 +185,32 @@ export const competitions = [
 // 3. HELPER: AMBIL DATA LOMBA BERDASARKAN ID
 // ------------------------------------------------------------
 export function getCompetitionById(id) {
-  if (!id) return gemastikDetail;
+  if (!id) return heroCompDetail;
 
   const idStr = String(id).toLowerCase();
   if (idStr === "gemastik" || idStr === "gemastik-xvii" || idStr === "0") {
-    return gemastikDetail;
+    return heroCompDetail;
   }
 
   const found = competitions.find((c) => String(c.id) === String(id));
   if (found) {
     return {
-      ...gemastikDetail,
+      ...heroCompDetail,
       id: found.id,
       title: found.title,
       category: `${found.category} • ${found.organizer}`,
       organizer: found.organizer,
-      description: found.description || gemastikDetail.description,
+      description: found.description || heroCompDetail.description,
       deadline:
         found.deadline || `Sisa ${found.daysLeft} Hari (Ditutup segera)`,
       daysLeft: found.daysLeft,
-      rolesNeeded: found.rolesNeeded || gemastikDetail.rolesNeeded,
-      takPoints: found.takPoints || gemastikDetail.takPoints,
-      prize: found.prize ? `Hadiah ${found.prize}` : gemastikDetail.prize,
+      rolesNeeded: found.rolesNeeded || heroCompDetail.rolesNeeded,
+      takPoints: found.takPoints || heroCompDetail.takPoints,
+      prize: found.prize ? `Hadiah ${found.prize}` : heroCompDetail.prize,
     };
   }
 
-  return gemastikDetail;
+  return heroCompDetail;
 }
 
 // ------------------------------------------------------------

@@ -1,23 +1,16 @@
 "use client";
-import { Suspense, use, useState } from "react";
-import Image from "next/image";
+
+import { Suspense, use } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   UserPlus,
   Share2,
-  ArrowRight,
   ArrowUpRight,
   CheckCircle2,
-  ChevronLeft,
   ChevronRight,
   Circle,
   Clock,
-  Copy,
-  Download,
-  FileText,
-  Link as LinkIcon,
-  ShieldCheck,
   Star,
   Trophy,
   Users,
@@ -25,13 +18,13 @@ import {
 } from "lucide-react";
 import {
   getCompetitionById,
-  gemastikDetail,
   detailData,
   requiredSkills,
   metricsData,
   timelineData,
   mockCandidates,
 } from "./competitionDetail";
+import { TeamDetailSection } from "@/components/detail-team";
 
 // ============================================================
 // COMPONENT: DetailBreadcrumb
@@ -125,208 +118,6 @@ function DetailHeroCard({ data }) {
             <span className="w-2 h-2 rounded-full bg-[#10B981]"></span>
             {data.footerText}
           </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ============================================================
-// COMPONENT: CandidateCard
-// ============================================================
-
-function CandidateCard({ candidate }) {
-  const isHipster = candidate.role.includes("Hipster");
-  const isHacker = candidate.role.includes("Hacker");
-  const isHustler = candidate.role.includes("Hustler");
-
-  let roleColor = "text-[#6B7280]";
-  let roleBg = "bg-gray-100";
-  let tagBg = "bg-gray-100 border-gray-200";
-
-  if (isHipster) {
-    roleColor = "text-[#92400E]";
-    roleBg = "bg-[#FEF3C7]";
-    tagBg = "bg-[#FEF3C7] border-[#FDE68A]";
-  }
-  if (isHacker) {
-    roleColor = "text-[#1E3A8A]";
-    roleBg = "bg-[#DBEAFE]";
-    tagBg = "bg-[#FEF3C7] border-[#FDE68A]";
-  }
-  if (isHustler) {
-    roleColor = "text-[#9D174D]";
-    roleBg = "bg-[#FCE7F3]";
-    tagBg = "bg-[#FEF3C7] border-[#FDE68A]";
-  }
-
-  return (
-    <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col h-full">
-      <div className="flex justify-between items-start mb-4">
-        <span
-          className={`text-[10px] font-bold px-2 py-1 rounded-md ${roleBg} ${roleColor}`}
-        >
-          {isHipster && "🎨 "}
-          {isHacker && "💻 "}
-          {isHustler && "📈 "}
-          {candidate.role}
-        </span>
-        {candidate.isOpen && (
-          <span className="flex items-center gap-1 text-[10px] font-bold text-[#10B981] bg-[#D1FAE5] px-2 py-1 rounded-full">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span> Open
-          </span>
-        )}
-      </div>
-
-      <div className="flex items-center gap-3 mb-4">
-        <div className="relative">
-          <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-white shadow-sm bg-gray-200">
-            <Image
-              src={candidate.image}
-              alt={candidate.name}
-              width={48}
-              height={48}
-              className="object-cover w-full h-full"
-            />
-          </div>
-          <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5">
-            <CheckCircle2 className="w-4 h-4 text-[#D89201]" />
-          </div>
-        </div>
-        <div>
-          <h4 className="font-bold text-[#0C0C20] text-[15px] leading-tight">
-            {candidate.name}
-          </h4>
-          <p className="text-[11px] text-[#6B7280] mt-0.5">{candidate.major}</p>
-          <div className="flex items-center gap-1 mt-1 text-[11px] font-medium text-[#6B7280]">
-            <Star className="w-3.5 h-3.5 text-[#F59E0B] fill-current" />
-            <span className="text-[#0C0C20] font-bold">{candidate.rating}</span>
-            <span>({candidate.completed} Lomba Selesai)</span>
-          </div>
-        </div>
-      </div>
-
-      {(candidate.verified || candidate.badge) && (
-        <div className="flex items-start gap-2 mb-3 bg-gray-50 border border-gray-100 p-2 rounded-lg text-[10px] text-[#4B5563] leading-snug">
-          {candidate.verified ? (
-            <ShieldCheck className="w-3.5 h-3.5 text-[#10B981] shrink-0 mt-0.5" />
-          ) : (
-            <Trophy className="w-3.5 h-3.5 text-[#D89201] shrink-0 mt-0.5" />
-          )}
-          <span>
-            {candidate.verified
-              ? "Anti Free-Rider Verified (100% On-Time)"
-              : candidate.badge}
-          </span>
-        </div>
-      )}
-
-      <p className="text-xs text-[#6B7280] leading-relaxed mb-4 line-clamp-2">
-        {candidate.desc}
-      </p>
-
-      <div className="flex flex-wrap gap-1.5 mb-auto">
-        {candidate.skills.map((skill) => (
-          <span
-            key={skill}
-            className={`text-[10px] font-bold text-[#7A5200] px-2 py-1 rounded-md border ${tagBg}`}
-          >
-            {skill}
-          </span>
-        ))}
-      </div>
-
-      <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-100">
-        <span className="text-xs text-[#9CA3AF] font-medium">Portofolio:</span>
-        <div className="flex items-center gap-2 text-[#6B7280]">
-          <LinkIcon className="w-4 h-4 cursor-pointer hover:text-dark" />
-          <FileText className="w-4 h-4 cursor-pointer hover:text-dark" />
-        </div>
-      </div>
-
-      <div className="flex gap-2 mt-4">
-        <button className="flex-1 bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold py-2 rounded-lg text-xs transition-colors">
-          Undang ke Tim
-        </button>
-        <button className="flex-1 bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#0C0C20] font-bold py-2 rounded-lg text-xs transition-colors">
-          Lihat Profil
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// ============================================================
-// COMPONENT: CandidatesSection
-// ============================================================
-
-function CandidatesSection({ candidates }) {
-  const [activeFilter, setActiveFilter] = useState("Semua");
-  const filters = ["Semua", "Hipster", "Hacker", "Hustler"];
-
-  return (
-    <section className="mt-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl font-bold text-[#0C0C20]">
-            Mahasiswa Siap Diajak
-          </h2>
-          <span className="px-2.5 py-0.5 rounded-full bg-[#D1FAE5] text-[#065F46] text-[10px] font-bold uppercase tracking-wider">
-            18 Tersedia
-          </span>
-        </div>
-
-        <div className="flex bg-[#F3F4F6] p-1 rounded-full overflow-x-auto snap-x hide-scrollbar">
-          {filters.map((f) => (
-            <button
-              key={f}
-              onClick={() => setActiveFilter(f)}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors whitespace-nowrap snap-center ${activeFilter === f
-                ? "bg-[#0C0C20] text-white"
-                : "text-[#6B7280] hover:text-[#0C0C20]"
-                }`}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-        {candidates.map((cand) => (
-          <CandidateCard key={cand.id} candidate={cand} />
-        ))}
-      </div>
-
-      {/* Pagination Footer */}
-      <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 bg-white border border-[#E5E7EB] rounded-2xl p-4 shadow-sm">
-        <p className="text-xs text-[#6B7280] font-medium">
-          Menampilkan <span className="font-bold text-[#0C0C20]">6</span> dari{" "}
-          <span className="font-bold text-[#0C0C20]">320</span> Mahasiswa
-          Terverifikasi
-        </p>
-        <div className="flex items-center gap-1 text-sm font-bold">
-          <button className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#E5E7EB] text-[#9CA3AF] hover:bg-gray-50">
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button className="w-8 h-8 flex items-center justify-center rounded-lg bg-[#D89201] text-white">
-            1
-          </button>
-          <button className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6B7280] hover:bg-gray-50">
-            2
-          </button>
-          <button className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6B7280] hover:bg-gray-50">
-            3
-          </button>
-          <span className="w-8 h-8 flex items-center justify-center text-[#9CA3AF]">
-            ..
-          </span>
-          <button className="w-8 h-8 flex items-center justify-center rounded-lg text-[#6B7280] hover:bg-gray-50">
-            12
-          </button>
-          <button className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#E5E7EB] text-[#0C0C20] hover:bg-gray-50">
-            <ChevronRight className="w-4 h-4" />
-          </button>
         </div>
       </div>
     </section>
@@ -582,10 +373,10 @@ function CompetitionDetailContent({ params }) {
         <DetailBreadcrumb title={competition?.title || "DETAIL & CARI TIM"} />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* LEFT COLUMN: Hero & Candidates */}
+          {/* LEFT COLUMN: Hero & Candidates (Team Detail) */}
           <div className="lg:col-span-8 space-y-6">
             <DetailHeroCard data={currentDetail} />
-            <CandidatesSection candidates={mockCandidates} />
+            <TeamDetailSection candidates={mockCandidates} />
           </div>
 
           {/* RIGHT COLUMN: Sidebar Cards */}
