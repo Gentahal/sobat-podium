@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
 import { SobatPodiumLogo } from "@/components/icons/AuthIcons";
 
 const LINKS = [
@@ -12,7 +13,6 @@ const LINKS = [
 export default function Navbar({
   active,
   onNavigate,
-  onCreateTeam,
   inboxCount = 0,
 }) {
   return (
@@ -55,13 +55,17 @@ export default function Navbar({
         </div>
 
         <div className="flex items-center gap-3">
-          <button
-            onClick={onCreateTeam}
+          <Link
+            href="/buat-tim"
             className="bg-[#0C0C20] hover:bg-[#D89201] text-white text-xs font-semibold px-4 py-2 rounded-full transition-colors whitespace-nowrap hidden sm:block"
           >
             Buat Tim
-          </button>
-          <div className="relative shrink-0">
+          </Link>
+          <Link
+            href="/profil"
+            aria-label="Buka profil saya"
+            className="relative shrink-0 rounded-full transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D89201]"
+          >
             <div className="w-8 h-8 rounded-full bg-[#FEDC8A] border-2 border-[#E5E7EB] overflow-hidden">
               <Image
                 src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
@@ -72,7 +76,7 @@ export default function Navbar({
               />
             </div>
             <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#10B981] border-2 border-white" />
-          </div>
+          </Link>
         </div>
       </nav>
     </header>

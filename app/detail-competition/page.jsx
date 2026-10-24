@@ -186,10 +186,10 @@ function DetailBreadcrumb() {
     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
       <nav
         aria-label="Breadcrumb"
-        className="flex items-center gap-2 text-[13px] font-bold text-[#6B7280]"
+        className="flex items-center gap-2 text-[16px] font-bold text-[#6B7280]"
       >
-        <Link 
-          href="/competition" 
+        <Link
+          href="/competition"
           className="hover:text-[#D89201] cursor-pointer uppercase transition-colors"
         >
           LOMBA
@@ -198,7 +198,7 @@ function DetailBreadcrumb() {
         <span className="text-[#D89201] uppercase">DETAIL & CARI TIM</span>
         <ChevronRight className="w-4 h-4 text-[#D89201]" />
       </nav>
-      
+
       <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FEF2F2] border border-[#FEE2E2] text-[#DC2626] font-bold text-xs shadow-sm">
         <span>🚨 🔥</span> H-2 Batas Akhir Submit Kampus
       </div>
@@ -425,11 +425,10 @@ function CandidatesSection({ candidates }) {
             <button
               key={f}
               onClick={() => setActiveFilter(f)}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors whitespace-nowrap snap-center ${
-                activeFilter === f
-                  ? "bg-[#0C0C20] text-white"
-                  : "text-[#6B7280] hover:text-[#0C0C20]"
-              }`}
+              className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors whitespace-nowrap snap-center ${activeFilter === f
+                ? "bg-[#0C0C20] text-white"
+                : "text-[#6B7280] hover:text-[#0C0C20]"
+                }`}
             >
               {f}
             </button>

@@ -354,11 +354,10 @@ function CompetitionCard({ competition, onDetail }) {
           {category}
         </span>
         <span
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold ${
-            urgent
-              ? "border-urgent bg-urgent-bg text-urgent"
-              : "border-[#E5E7EB] bg-surface text-dark"
-          }`}
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold ${urgent
+            ? "border-urgent bg-urgent-bg text-urgent"
+            : "border-[#E5E7EB] bg-surface text-dark"
+            }`}
         >
           <span aria-hidden="true">{urgent ? "⏳" : "📅"}</span>
           Sisa {daysLeft} Hari{urgent && "!"}
@@ -515,31 +514,27 @@ function MetrikKurasiLombaCard({ onExplore, status = "loaded" }) {
           }) => (
             <li
               key={label}
-              className={`flex items-center gap-4 rounded-xl border p-3.5 ${
-                urgent
-                  ? "border-urgent/25 bg-urgent-bg"
-                  : "border-[#E5E7EB] bg-surface"
-              } ${status === "loading" ? "animate-pulse opacity-60" : ""}`}
+              className={`flex items-center gap-4 rounded-xl border p-3.5 ${urgent
+                ? "border-urgent/25 bg-urgent-bg"
+                : "border-[#E5E7EB] bg-surface"
+                } ${status === "loading" ? "animate-pulse opacity-60" : ""}`}
             >
               <span
-                className={`grid size-12 shrink-0 place-items-center rounded-full border bg-white ${
-                  urgent ? "border-urgent/25" : "border-[#E5E7EB]"
-                } ${iconClass}`}
+                className={`grid size-12 shrink-0 place-items-center rounded-full border bg-white ${urgent ? "border-urgent/25" : "border-[#E5E7EB]"
+                  } ${iconClass}`}
               >
                 <Icon className="size-5" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
                 <div
-                  className={`text-2xl font-bold leading-none ${
-                    urgent ? "text-urgent" : "text-dark"
-                  }`}
+                  className={`text-2xl font-bold leading-none ${urgent ? "text-urgent" : "text-dark"
+                    }`}
                 >
                   {status === "loading" ? "-" : value}
                 </div>
                 <div
-                  className={`mt-1 text-xs font-medium ${
-                    urgent ? "text-urgent" : "text-[#6B7280]"
-                  }`}
+                  className={`mt-1 text-xs font-medium ${urgent ? "text-urgent" : "text-[#6B7280]"
+                    }`}
                 >
                   {label}
                 </div>
@@ -559,30 +554,6 @@ function MetrikKurasiLombaCard({ onExplore, status = "loaded" }) {
         )}
       </ul>
 
-      <hr className="my-5 border-[#E5E7EB]" />
-
-      {/* Bypass Social Anxiety */}
-      <div className="rounded-2xl border border-goldenrod/30 bg-navajo/80 p-5">
-        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-dark">
-          <UserPlus className="size-4" aria-hidden="true" />
-          Bypass Social Anxiety
-        </div>
-        <h3 className="mt-3 text-lg font-bold leading-snug text-dark">
-          Punya Ide tapi Belum Punya Formasi Tim?
-        </h3>
-        <p className="mt-2 max-w-xs text-sm leading-relaxed text-dark/80">
-          Temukan mahasiswa lintas fakultas dengan skill terverifikasi &amp;
-          bebas canggung via matchmaking.
-        </p>
-        <button
-          type="button"
-          onClick={onExplore}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-dark px-4 py-3.5 text-xs font-semibold text-white transition-colors hover:bg-goldenrod"
-        >
-          Eksplor Direktori Mahasiswa
-          <ArrowRight className="size-4" aria-hidden="true" />
-        </button>
-      </div>
     </section>
   );
 }
@@ -785,7 +756,6 @@ export default function CompetitionPage() {
       <Navbar
         active="lomba"
         onNavigate={(href) => (window.location.href = href)}
-        onCreateTeam={() => {}}
         inboxCount={3}
       />
 
