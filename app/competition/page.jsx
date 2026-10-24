@@ -781,7 +781,7 @@ export default function CompetitionPage() {
   const limitedCompetitions = filteredCompetitions.slice(0, 4);
 
   return (
-    <div className="min-h-screen bg-white text-[#0C0C20] font-sans">
+    <div className="min-h-screen w-full max-w-full bg-white text-[#0C0C20] font-sans">
       <Navbar
         active="lomba"
         onNavigate={(href) => (window.location.href = href)}
@@ -789,7 +789,7 @@ export default function CompetitionPage() {
         inboxCount={3}
       />
 
-      <main className="max-w-6xl w-full mx-auto px-4 py-4">
+      <main className="w-full max-w-full px-4 md:px-8 lg:px-12 py-4">
         <Breadcrumb />
 
         {/* Quick Filter Chips */}
@@ -885,7 +885,7 @@ export default function CompetitionPage() {
       </main>
 
       {/* Footer */}
-      <footer className="max-w-6xl w-full mx-auto px-4 py-6 mt-12 border-t border-[#E5E7EB]">
+      <footer className="w-full max-w-full px-4 md:px-8 lg:px-12 py-6 mt-12 border-t border-[#E5E7EB]">
         <p className="text-xs text-[#6B7280] text-start">
           © 2026 SobatPodium. Platform Agregator Kompetisi Mahasiswa Indonesia
         </p>

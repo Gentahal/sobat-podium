@@ -682,8 +682,8 @@ function SidebarTimeline({ timeline }) {
 
 export default function CompetitionDetail() {
   return (
-    <div className="min-h-screen bg-[#FAFAFA] font-sans pb-16">
-      <main className="max-w-7xl w-full mx-auto px-4 py-8">
+    <div className="min-h-screen w-full max-w-full bg-[#FAFAFA] font-sans pb-16">
+      <main className="w-full max-w-full px-4 md:px-8 lg:px-12 py-8">
         {/* Top Breadcrumb & Alerts */}
         <DetailBreadcrumb />
 
