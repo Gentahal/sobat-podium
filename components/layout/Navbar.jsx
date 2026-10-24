@@ -1,0 +1,80 @@
+"use client";
+import Image from "next/image";
+import { SobatPodiumLogo } from "@/components/icons/AuthIcons";
+
+const LINKS = [
+  { key: "dashboard", label: "Dashboard", href: "/dashboard" },
+  { key: "lomba", label: "Lomba", href: "/lomba" },
+  { key: "matchmaking", label: "Matchmaking", href: "/matchmaking" },
+  { key: "inbox", label: "Inbox", href: "/inbox" },
+];
+
+export default function Navbar({
+  active,
+  onNavigate,
+  onCreateTeam,
+  inboxCount = 0,
+}) {
+  return (
+    <header className="sticky top-0 z-50 w-full max-w-full px-4 md:px-8 lg:px-12 pt-4">
+      <nav className="w-full max-w-full flex items-center justify-between bg-white shadow-sm border border-[#E5E7EB] rounded-full px-6 py-3">
+        <SobatPodiumLogo />
+
+        <div className="hidden md:flex items-center gap-6">
+          {LINKS.map(({ key, label, href }) => {
+            const isActive = key === active;
+            return (
+              <a
+                key={key}
+                href={href}
+                onClick={
+                  onNavigate &&
+                  ((e) => {
+                    e.preventDefault();
+                    onNavigate(href);
+                  })
+                }
+                className={`text-xs flex items-center gap-1.5 transition-colors ${
+                  isActive
+                    ? "font-semibold text-[#0C0C20] underline decoration-[#D89201] decoration-2 underline-offset-8"
+                    : "font-medium text-[#6B7280] hover:text-[#0C0C20]"
+                }`}
+              >
+                {label}
+                {isActive && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D89201]" />
+                )}
+                {key === "inbox" && inboxCount > 0 && (
+                  <span className="text-[10px] text-red-500 bg-red-50 rounded-full px-1.5">
+                    {inboxCount}
+                  </span>
+                )}
+              </a>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onCreateTeam}
+            className="bg-[#0C0C20] hover:bg-[#D89201] text-white text-xs font-semibold px-4 py-2 rounded-full transition-colors whitespace-nowrap hidden sm:block"
+          >
+            Buat Tim
+          </button>
+          <div className="relative shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[#FEDC8A] border-2 border-[#E5E7EB] overflow-hidden">
+              <Image
+                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
+                alt="Profile"
+                width={32}
+                height={32}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#10B981] border-2 border-white" />
+          </div>
+        </div>
+      </nav>
+    </header>
+  );
+}
