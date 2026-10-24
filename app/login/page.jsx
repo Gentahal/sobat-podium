@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { SobatPodiumLogo, GoogleIcon, GitHubIcon } from "@/components/icons/AuthIcons";
 
 export default function LoginPage() {
+  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,7 +24,6 @@ export default function LoginPage() {
       return;
     }
     setError("");
-    // Untuk sprint slicing UI ini, routing diarahkan ke dashboard
     window.location.href = "/dashboard";
   };
 
@@ -240,6 +241,7 @@ export default function LoginPage() {
                 {/* Submit CTA Button */}
                 <button
                   type="submit"
+                  onClick={() => router.push("/dashboard")}
                   className="w-full bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold py-3.5 px-4 rounded-xl text-sm transition-all shadow-sm hover:shadow flex items-center justify-center gap-1.5 mt-2 cursor-pointer"
                 >
                   Masuk ke SobatPodium ↗
