@@ -1,6 +1,8 @@
 "use client";
-import { useState } from "react";
+import { Suspense, use, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import {
   UserPlus,
   Share2,
@@ -21,172 +23,26 @@ import {
   Users,
   Zap,
 } from "lucide-react";
-
-// ============================================================
-// DATA MODELS (Move to /data/competitionDetail.js)
-// ============================================================
-
-export const detailData = {
-  title: "GEMASTIK XVII: DIVISI UX DESIGN",
-  category: "UI/UX & HCD • Puspresnas Kemendikbudristek",
-  description:
-    "Kompetisi TIK mahasiswa paling bergengsi tingkat nasional. Ciptakan solusi desain berbasis User Experience yang solutif untuk isu sosial dan industri nasional.",
-  deadline:
-    "Sisa 2 Hari : 14 Jam : 35 Menit (Ditutup 28 Oktober 2025, 23:59 WIB)",
-  footerText:
-    "45+ Mahasiswa Sedang Membentuk Tim • Bebas Free-Rider dengan Rapor Kolaborasi",
-};
-
-export const requiredSkills = {
-  roles: [
-    "Hipster (Lead UI/UX)",
-    "Hacker (Frontend / Proto)",
-    "Hustler (Pitch & Problem)",
-  ],
-  tools: [
-    "Figma Auto-Layout",
-    "User Research & Testing",
-    "Design System",
-    "Business Model Canvas",
-  ],
-  note: "Harus 3 mahasiswa aktif satu perguruan tinggi (diperbolehkan lintas fakultas/jurusan).",
-};
-
-export const metricsData = {
-  prize: "Rp 30 Juta",
-  points: "40 Poin",
-  maxTeam: "3 Orang",
-  candidatesReady: "18 Kandidat",
-  requirements: [
-    "Mahasiswa S1/D4/D3 Aktif",
-    "Surat Rekomendasi Fakultas / BEM",
-    "Bebas Biaya Pendaftaran (Gratis)",
-  ],
-};
-
-export const timelineData = [
-  {
-    title: "Pendaftaran & Proposal",
-    date: "10 - 26 Okt 2025",
-    status: "completed",
-  },
-  {
-    title: "Kurasi Internal & Submit Kampus",
-    date: "Sedang Berlangsung di Ruang Puspresnas",
-    badge: "H-2",
-    status: "active",
-  },
-  {
-    title: "Pengumuman Finalis Nasional",
-    date: "15 November 2025",
-    status: "pending",
-  },
-  {
-    title: "Grand Final & Presentasi Karya",
-    date: "01 - 04 Desember 2025",
-    status: "pending",
-  },
-];
-
-export const mockCandidates = [
-  {
-    id: 1,
-    name: "Dimas Pratama",
-    major: "DKV • Semester 5",
-    role: "Hipster (Lead UI/UX)",
-    rating: "4.8",
-    completed: 8,
-    verified: true,
-    desc: "Spesialis design system, visual storytelling, dan interaksi mobile...",
-    skills: ["Figma", "User Research", "Design System", "Micro-interaction"],
-    isOpen: true,
-    image:
-      "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=100&auto=format&fit=crop&q=80",
-  },
-  {
-    id: 2,
-    name: "Farhan Rizky",
-    major: "Informatika • Semester 5",
-    role: "Hacker (Fullstack)",
-    rating: "4.9",
-    completed: 8,
-    badge: "Fast Runner Badge (Clean Code Guarantee)",
-    desc: "Front-end & mobile enthusiast. Suka eksplorasi Next.js, Tailwind, dan API...",
-    skills: ["React.js", "Tailwind CSS", "Next.js", "TypeScript"],
-    isOpen: true,
-    image:
-      "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&auto=format&fit=crop&q=80",
-  },
-  {
-    id: 3,
-    name: "Sarah Nabila",
-    major: "Manajemen FEB • Smstr 7",
-    role: "Hustler (Biz & Pitch)",
-    rating: "5.0",
-    completed: 5,
-    badge: "Top Pitcher & BMC Champion 2024",
-    desc: "Berpengalaman memenangkan kompetisi Business Plan nasional &...",
-    skills: ["Pitch Deck", "Business Case", "Financial Model", "Market Sizing"],
-    isOpen: true,
-    image:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80",
-  },
-  {
-    id: 4,
-    name: "Kevin Ardiansyah",
-    major: "Sains Data / AI • Smstr 5",
-    role: "Hacker (ML/AI)",
-    rating: "4.8",
-    completed: 4,
-    badge: "Data Wizard • Top 5% Kaggle Rank",
-    desc: "Fokus pada Machine Learning, Natural Language Processing, dan...",
-    skills: ["Python", "TensorFlow", "Pandas", "Scikit-Learn"],
-    isOpen: true,
-    image:
-      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&auto=format&fit=crop&q=80",
-  },
-  {
-    id: 5,
-    name: "Althea Putri",
-    major: "Teknik Komputer • Smstr 5",
-    role: "Hacker (Embedded/IoT)",
-    rating: "4.9",
-    completed: 5,
-    badge: "Hardware Pro • IoT National Finalist",
-    desc: "Spesialis smart device prototyping, ESP32, sensor array, MQTT, dan...",
-    skills: ["C++/Arduino", "ESP32", "MQTT", "Node-RED"],
-    isOpen: true,
-    image:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80",
-  },
-  {
-    id: 6,
-    name: "Faras Aulia Prake",
-    major: "MBTI • Smstr 7",
-    role: "Hustler (Copy & Speaking)",
-    rating: "4.8",
-    completed: 6,
-    badge: "Storyteller • Juara 1 Debat & KTI Nasional",
-    desc: "Menyusun narasi pitch kompetisi, copywriting proposal ilmiah, dan...",
-    skills: ["Copywriting", "Public Speaking", "KTI", "PR Strategy"],
-    isOpen: true,
-    image:
-      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80",
-  },
-];
+import {
+  getCompetitionById,
+  gemastikDetail,
+  detailData,
+  requiredSkills,
+  metricsData,
+  timelineData,
+  mockCandidates,
+} from "./competitionDetail";
 
 // ============================================================
 // COMPONENT: DetailBreadcrumb
 // ============================================================
 
-import Link from "next/link";
-
-function DetailBreadcrumb() {
+function DetailBreadcrumb({ title = "DETAIL & CARI TIM" }) {
   return (
     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
       <nav
         aria-label="Breadcrumb"
-        className="flex items-center gap-2 text-[16px] font-bold text-[#6B7280]"
+        className="flex items-center gap-2 text-sm font-bold text-[#6B7280]"
       >
         <Link
           href="/competition"
@@ -194,8 +50,8 @@ function DetailBreadcrumb() {
         >
           LOMBA
         </Link>
-        <ChevronRight className="w-4 h-4" />
-        <span className="text-[#D89201] uppercase">DETAIL & CARI TIM</span>
+        <ChevronRight className="w-4 h-4 text-[#6B7280]" />
+        <span className="text-[#D89201] uppercase line-clamp-1">{title}</span>
         <ChevronRight className="w-4 h-4 text-[#D89201]" />
       </nav>
 
@@ -679,28 +535,84 @@ function SidebarTimeline({ timeline }) {
 // MAIN PAGE: CompetitionDetail
 // ============================================================
 
-export default function CompetitionDetail() {
+function CompetitionDetailContent({ params }) {
+  // Unwrap params using React.use() if it's a promise (Next.js 15+), or useParams() fallback
+  const unwrappedParams = params ? (typeof params.then === "function" ? use(params) : params) : {};
+  const routeParams = useParams();
+  const id = unwrappedParams?.id || routeParams?.id;
+
+  const competition = getCompetitionById(id);
+
+  const currentDetail = {
+    ...detailData,
+    title: competition.title,
+    category: competition.category,
+    description: competition.description || detailData.description,
+    deadline: competition.deadline || detailData.deadline,
+    footerText: competition.footerText || detailData.footerText,
+  };
+
+  const currentSkills = {
+    ...requiredSkills,
+    roles: competition.rolesNeeded || requiredSkills.roles,
+    tools: competition.tools || requiredSkills.tools,
+    note: competition.note || requiredSkills.note,
+  };
+
+  const currentMetrics = {
+    ...metricsData,
+    prize: competition.prize
+      ? String(competition.prize).startsWith("Hadiah") ||
+        String(competition.prize).startsWith("Rp")
+        ? String(competition.prize)
+        : `Hadiah ${competition.prize}`
+      : metricsData.prize,
+    points: competition.takPoints
+      ? `${competition.takPoints} Poin TAK`
+      : metricsData.points,
+    maxTeam: competition.maxTeam || metricsData.maxTeam,
+    candidatesReady: competition.candidatesReady || metricsData.candidatesReady,
+    requirements: competition.requirements || metricsData.requirements,
+  };
+
   return (
     <div className="min-h-screen w-full max-w-full bg-[#FAFAFA] font-sans pb-16">
       <main className="w-full max-w-full px-4 md:px-8 lg:px-12 py-8">
         {/* Top Breadcrumb & Alerts */}
-        <DetailBreadcrumb />
+        <DetailBreadcrumb title={competition?.title || "DETAIL & CARI TIM"} />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* LEFT COLUMN: Hero & Candidates */}
           <div className="lg:col-span-8 space-y-6">
-            <DetailHeroCard data={detailData} />
+            <DetailHeroCard data={currentDetail} />
             <CandidatesSection candidates={mockCandidates} />
           </div>
 
           {/* RIGHT COLUMN: Sidebar Cards */}
           <div className="lg:col-span-4 space-y-6">
-            <SidebarSkills skills={requiredSkills} />
-            <SidebarMetrics metrics={metricsData} />
+            <SidebarSkills skills={currentSkills} />
+            <SidebarMetrics metrics={currentMetrics} />
             <SidebarTimeline timeline={timelineData} />
           </div>
         </div>
       </main>
     </div>
+  );
+}
+
+export default function CompetitionDetail({ params }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen w-full max-w-full bg-[#FAFAFA] font-sans pb-16">
+          <main className="w-full max-w-full px-4 md:px-8 lg:px-12 py-8 animate-pulse">
+            <div className="h-8 w-64 bg-gray-200 rounded-full mb-6" />
+            <div className="h-64 bg-gray-200 rounded-3xl" />
+          </main>
+        </div>
+      }
+    >
+      <CompetitionDetailContent params={params} />
+    </Suspense>
   );
 }
