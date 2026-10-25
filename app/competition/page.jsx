@@ -8,6 +8,7 @@ import {
   ArrowRight,
   BadgeCheck,
   CircleCheck,
+  ChevronRight,
   Flame,
   GraduationCap,
   ShieldCheck,
@@ -23,115 +24,9 @@ import skillLogo from "@/public/images/skill-logo.png";
 // DATA SECTION
 // ============================================================
 
-export const competitions = [
-  {
-    id: 1,
-    category: "Inovasi Digital (Puspresnas)",
-    title: "LIDM 2026 - Divisi Inovasi Pembelajaran Digital",
-    organizer: "Balai Pengembangan Talenta Indonesia (BPTI) Kemendikbud",
-    daysLeft: 2,
-    rolesNeeded: ["1 Hipster (UI/UX)", "1 Hacker (Web Dev)"],
-    takPoints: 25,
-    prize: "Rp 50 Jt",
-  },
-  {
-    id: 2,
-    category: "Hackathon",
-    title: "LIDM Divisi Inovasi Digital",
-    organizer: "IEEE Indonesia",
-    daysLeft: 8,
-    rolesNeeded: [
-      "2 Hacker (Web Dev)",
-      "1 Hipster (UI/UX)",
-      "1 Hustler (Bisnis)",
-    ],
-    takPoints: 30,
-    prize: "Rp 20 Jt",
-  },
-  {
-    id: 3,
-    category: "UI/UX Design",
-    title: "UI/UX National Challenge ITB",
-    organizer: "ITB Alumni",
-    daysLeft: 14,
-    rolesNeeded: ["2 Hipster (UI/UX)", "1 Hacker (Web Dev)"],
-    takPoints: 20,
-    prize: "Rp 15 Jt",
-  },
-  {
-    id: 4,
-    category: "Business Case",
-    title: "Business Case Competition BEM",
-    organizer: "FE Universitas Indonesia",
-    daysLeft: 5,
-    rolesNeeded: ["2 Hustler (Bisnis)", "1 Hipster (UI/UX)"],
-    takPoints: 15,
-    prize: "Rp 10 Jt",
-  },
-  {
-    id: 5,
-    category: "Hackathon",
-    title: "Hackathon Merdeka Belajar",
-    organizer: "Kemendikbudristek",
-    daysLeft: 12,
-    rolesNeeded: [
-      "3 Hacker (Web Dev)",
-      "1 Hipster (UI/UX)",
-      "1 Hustler (Bisnis)",
-    ],
-    takPoints: 35,
-    prize: "Rp 40 Jt",
-  },
-  {
-    id: 6,
-    category: "Business Case",
-    title: "Pitch Deck Competition Startup",
-    organizer: "Startup Indonesia",
-    daysLeft: 20,
-    rolesNeeded: [
-      "1 Hustler (Bisnis)",
-      "1 Hipster (UI/UX)",
-      "1 Hacker (Web Dev)",
-    ],
-    takPoints: 30,
-    prize: "Rp 100 Jt",
-  },
-  {
-    id: 7,
-    category: "UI/UX Design",
-    title: "Graphic Design Marathon 2026",
-    organizer: "DKV Universitas Gadjah Mada",
-    daysLeft: 1,
-    rolesNeeded: ["2 Hipster (UI/UX)"],
-    takPoints: 10,
-    prize: "Rp 5 Jt",
-  },
-  {
-    id: 8,
-    category: "IT & Hackathon",
-    title: "Data Science Challenge Batch 4",
-    organizer: "Dicoding Indonesia",
-    daysLeft: 10,
-    rolesNeeded: ["2 Hacker (Data/ML)", "1 Researcher (Riset)"],
-    takPoints: 25,
-    prize: "Rp 25 Jt",
-  },
-  {
-    id: 9,
-    category: "Business Case",
-    title: "Social Impact Innovation Cup",
-    organizer: "Yayasan Sosial Indonesia",
-    daysLeft: 6,
-    rolesNeeded: [
-      "1 Hustler (Bisnis)",
-      "1 Hipster (UI/UX)",
-      "1 Hacker (Web Dev)",
-      "1 Researcher (Riset)",
-    ],
-    takPoints: 15,
-    prize: "Rp 8 Jt",
-  },
-];
+import { competitions } from "./[id]/competitionDetail";
+export { competitions };
+
 
 const filterOptions = [
   "Semua",
@@ -216,19 +111,10 @@ function Breadcrumb({ label = "Lomba" }) {
   return (
     <nav
       aria-label="Breadcrumb"
-      className="flex items-center gap-1 text-goldenrod text-xl font-bold uppercase"
+      className="flex items-center gap-1 text-goldenrod text-sm font-bold uppercase"
     >
       {label}
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        className="w-4 h-4"
-        aria-hidden="true"
-      >
-        <path d="m9 18 6-6-6-6" />
-      </svg>
+      <ChevronRight className="w-4 h-4" />
     </nav>
   );
 }
@@ -354,11 +240,10 @@ function CompetitionCard({ competition, onDetail }) {
           {category}
         </span>
         <span
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold ${
-            urgent
-              ? "border-urgent bg-urgent-bg text-urgent"
-              : "border-[#E5E7EB] bg-surface text-dark"
-          }`}
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold ${urgent
+            ? "border-urgent bg-urgent-bg text-urgent"
+            : "border-[#E5E7EB] bg-surface text-dark"
+            }`}
         >
           <span aria-hidden="true">{urgent ? "⏳" : "📅"}</span>
           Sisa {daysLeft} Hari{urgent && "!"}
@@ -395,14 +280,13 @@ function CompetitionCard({ competition, onDetail }) {
         <span className="font-medium text-[#6B7280]">Hadiah {prize}</span>
       </div>
 
-      <button
-        type="button"
-        onClick={() => onDetail?.(competition)}
+      <Link
+        href={`/competition/${competition.id}`}
         className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-[#E5E7EB] bg-surface px-4 py-3.5 text-sm font-bold text-dark transition-colors hover:bg-navajo"
       >
         Detail &amp; Cari Tim
         <ArrowUpRight className="size-4" aria-hidden="true" />
-      </button>
+      </Link>
     </article>
   );
 }
@@ -515,31 +399,27 @@ function MetrikKurasiLombaCard({ onExplore, status = "loaded" }) {
           }) => (
             <li
               key={label}
-              className={`flex items-center gap-4 rounded-xl border p-3.5 ${
-                urgent
-                  ? "border-urgent/25 bg-urgent-bg"
-                  : "border-[#E5E7EB] bg-surface"
-              } ${status === "loading" ? "animate-pulse opacity-60" : ""}`}
+              className={`flex items-center gap-4 rounded-xl border p-3.5 ${urgent
+                ? "border-urgent/25 bg-urgent-bg"
+                : "border-[#E5E7EB] bg-surface"
+                } ${status === "loading" ? "animate-pulse opacity-60" : ""}`}
             >
               <span
-                className={`grid size-12 shrink-0 place-items-center rounded-full border bg-white ${
-                  urgent ? "border-urgent/25" : "border-[#E5E7EB]"
-                } ${iconClass}`}
+                className={`grid size-12 shrink-0 place-items-center rounded-full border bg-white ${urgent ? "border-urgent/25" : "border-[#E5E7EB]"
+                  } ${iconClass}`}
               >
                 <Icon className="size-5" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
                 <div
-                  className={`text-2xl font-bold leading-none ${
-                    urgent ? "text-urgent" : "text-dark"
-                  }`}
+                  className={`text-2xl font-bold leading-none ${urgent ? "text-urgent" : "text-dark"
+                    }`}
                 >
                   {status === "loading" ? "-" : value}
                 </div>
                 <div
-                  className={`mt-1 text-xs font-medium ${
-                    urgent ? "text-urgent" : "text-[#6B7280]"
-                  }`}
+                  className={`mt-1 text-xs font-medium ${urgent ? "text-urgent" : "text-[#6B7280]"
+                    }`}
                 >
                   {label}
                 </div>
@@ -559,30 +439,6 @@ function MetrikKurasiLombaCard({ onExplore, status = "loaded" }) {
         )}
       </ul>
 
-      <hr className="my-5 border-[#E5E7EB]" />
-
-      {/* Bypass Social Anxiety */}
-      <div className="rounded-2xl border border-goldenrod/30 bg-navajo/80 p-5">
-        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-dark">
-          <UserPlus className="size-4" aria-hidden="true" />
-          Bypass Social Anxiety
-        </div>
-        <h3 className="mt-3 text-lg font-bold leading-snug text-dark">
-          Punya Ide tapi Belum Punya Formasi Tim?
-        </h3>
-        <p className="mt-2 max-w-xs text-sm leading-relaxed text-dark/80">
-          Temukan mahasiswa lintas fakultas dengan skill terverifikasi &amp;
-          bebas canggung via matchmaking.
-        </p>
-        <button
-          type="button"
-          onClick={onExplore}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-dark px-4 py-3.5 text-xs font-semibold text-white transition-colors hover:bg-goldenrod"
-        >
-          Eksplor Direktori Mahasiswa
-          <ArrowRight className="size-4" aria-hidden="true" />
-        </button>
-      </div>
     </section>
   );
 }
@@ -711,7 +567,7 @@ function BentoCard() {
 
           {/* Right: CTA Button */}
           <Link
-            href="/detail-competition"
+            href="/competition/gemastik"
             className="w-full md:w-auto bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold py-3 px-6 rounded-full text-sm transition-colors inline-flex justify-center items-center gap-2 cursor-pointer"
           >
             Detail & Cari Tim ↗
@@ -785,7 +641,6 @@ export default function CompetitionPage() {
       <Navbar
         active="lomba"
         onNavigate={(href) => (window.location.href = href)}
-        onCreateTeam={() => {}}
         inboxCount={3}
       />
 

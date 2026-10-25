@@ -1,0 +1,409 @@
+"use client";
+
+import { Suspense, use } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import {
+  UserPlus,
+  Share2,
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronRight,
+  Circle,
+  Clock,
+  Star,
+  Trophy,
+  Users,
+  Zap,
+} from "lucide-react";
+import {
+  getCompetitionById,
+  detailData,
+  requiredSkills,
+  metricsData,
+  timelineData,
+  mockCandidates,
+} from "./competitionDetail";
+import { TeamDetailSection } from "@/components/detail-team";
+
+// ============================================================
+// COMPONENT: DetailBreadcrumb
+// ============================================================
+
+function DetailBreadcrumb({ title = "DETAIL & CARI TIM" }) {
+  return (
+    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-2 text-sm font-bold text-[#6B7280]"
+      >
+        <Link
+          href="/competition"
+          className="hover:text-[#D89201] cursor-pointer uppercase transition-colors"
+        >
+          LOMBA
+        </Link>
+        <ChevronRight className="w-4 h-4 text-[#6B7280]" />
+        <span className="text-[#D89201] uppercase line-clamp-1">{title}</span>
+        <ChevronRight className="w-4 h-4 text-[#D89201]" />
+      </nav>
+
+      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FEF2F2] border border-[#FEE2E2] text-[#DC2626] font-bold text-xs shadow-sm">
+        <span>🚨 🔥</span> H-2 Batas Akhir Submit Kampus
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// COMPONENT: DetailHeroCard
+// ============================================================
+
+function DetailHeroCard({ data }) {
+  return (
+    <section className="bg-[#0C0C20] rounded-[28px] p-7 sm:p-9 md:p-10 flex flex-col justify-between shadow-lg relative overflow-hidden">
+      {/* Subtle radial ambient glow */}
+      <div className="absolute -top-24 -left-24 w-80 h-80 bg-[#D89201]/10 rounded-full blur-3xl pointer-events-none" />
+
+      <div className="relative z-10">
+        {/* Top row: Badges and Rulebook button */}
+        <div className="flex flex-col sm:flex-row justify-between items-start gap-4 mb-6">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1A1A32] border border-[#D89201]/40 text-[#FEDC8A] text-xs font-semibold tracking-wide">
+            <span>🏅</span> {data.category}
+          </div>
+
+          <button className="inline-flex items-center gap-2 pl-4 pr-1.5 py-1.5 rounded-full bg-white text-[#0C0C20] font-bold text-xs hover:bg-gray-200 transition-colors">
+            Rulebook.pdf
+            <span className="bg-[#0C0C20] text-white p-1 rounded-full flex items-center justify-center">
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </span>
+          </button>
+        </div>
+
+        {/* Headline with inline arrow */}
+        <h1 className="text-2xl sm:text-3xl md:text-[40px] font-extrabold tracking-tight text-white leading-tight mb-4 flex items-center flex-wrap gap-3">
+          {data.title}{" "}
+          <span className="text-[#D89201] text-2xl sm:text-3xl md:text-[36px] font-medium leading-none">
+            →
+          </span>
+        </h1>
+
+        {/* Description */}
+        <p className="text-gray-300 text-sm md:text-[15px] leading-relaxed mb-6 max-w-2xl">
+          {data.description}
+        </p>
+
+        {/* Urgency Badge */}
+        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FEE2E2] border border-[#DC2626] text-[#DC2626] font-bold text-xs mb-10">
+          <span>⏱️ 🔥</span> {data.deadline}
+        </div>
+
+        {/* Divider before actions */}
+        <hr className="border-[#2D2D4D] mb-6" />
+
+        {/* Bottom Actions and Footer Text (Stacked vertically) */}
+        <div className="flex flex-col gap-5">
+          {/* Action Buttons */}
+          <div className="flex flex-wrap gap-3 w-full sm:w-auto">
+            <button className="flex-1 sm:flex-none bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold py-3 px-6 rounded-xl text-sm transition-colors inline-flex justify-center items-center gap-2">
+              Buat Tim <UserPlus className="w-4 h-4" />
+            </button>
+            <button className="flex-1 sm:flex-none bg-transparent hover:bg-[#1A1A32] border border-[#2D2D4D] text-white font-bold py-3 px-6 rounded-xl text-sm transition-colors inline-flex justify-center items-center gap-2">
+              <Share2 className="w-4 h-4" /> Salin Tautan Lomba
+            </button>
+          </div>
+
+          {/* Footer Text */}
+          <div className="text-[13px] text-gray-300 font-medium flex flex-wrap items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#10B981]"></span>
+            {data.footerText}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ============================================================
+// COMPONENT: SidebarSkills
+// ============================================================
+
+function SidebarSkills({ skills }) {
+  return (
+    <section className="bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-6">
+      <div className="flex items-start justify-between mb-4">
+        <h3 className="text-lg font-bold text-[#0C0C20] leading-tight">
+          Keahlian
+          <br />
+          Dibutuhkan
+        </h3>
+        <span className="bg-[#F3F4F6] text-[#4B5563] text-[11px] font-bold px-3 py-1 rounded-full">
+          3 Orang / Tim
+        </span>
+      </div>
+      <p className="text-sm text-[#6B7280] mb-5 leading-relaxed">
+        Formasi standar podium untuk divisi User Experience:
+      </p>
+
+      <div className="space-y-2 mb-5">
+        {skills.roles.map((role) => (
+          <div
+            key={role}
+            className="inline-flex items-center gap-2 bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] px-3 py-1.5 rounded-full text-xs font-bold w-max"
+          >
+            {role.includes("Hipster") && "🎨"}
+            {role.includes("Hacker") && "💻"}
+            {role.includes("Hustler") && "📈"}
+            {role}
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-2 mb-6">
+        {skills.tools.map((tool) => (
+          <span
+            key={tool}
+            className="bg-gray-50 border border-gray-200 text-[#4B5563] px-3 py-1 rounded-lg text-[11px] font-bold"
+          >
+            {tool}
+          </span>
+        ))}
+      </div>
+
+      <div className="flex items-start gap-2 bg-[#FFFBEB] p-3 rounded-xl border border-[#FEF3C7] text-xs text-[#92400E] leading-relaxed">
+        <div className="w-4 h-4 rounded-full border border-[#92400E] flex items-center justify-center shrink-0 mt-0.5 font-serif font-bold text-[10px]">
+          i
+        </div>
+        <p>{skills.note}</p>
+      </div>
+    </section>
+  );
+}
+
+// ============================================================
+// COMPONENT: SidebarMetrics
+// ============================================================
+
+function SidebarMetrics({ metrics }) {
+  return (
+    <section className="bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-6">
+      <div className="flex items-center justify-between mb-5">
+        <h3 className="text-lg font-bold text-[#0C0C20]">Metrik & Ketentuan</h3>
+        <div className="w-6 h-6 rounded-full bg-[#D89201] flex items-center justify-center text-white">
+          <Star className="w-3.5 h-3.5 fill-current" />
+        </div>
+      </div>
+
+      <div className="space-y-3 mb-6">
+        <div className="flex items-center gap-4 bg-[#F9FAFB] border border-[#F3F4F6] p-3.5 rounded-xl">
+          <div className="w-10 h-10 rounded-full bg-[#FEF3C7] text-[#D89201] flex items-center justify-center shrink-0">
+            <Trophy className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="font-bold text-[#0C0C20]">{metrics.prize}</div>
+            <div className="text-[11px] text-[#6B7280]">
+              Total Hadiah & Dana Pembinaan
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 bg-[#F9FAFB] border border-[#F3F4F6] p-3.5 rounded-xl">
+          <div className="w-10 h-10 rounded-full bg-[#FEF3C7] text-[#D89201] flex items-center justify-center shrink-0">
+            <Zap className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="font-bold text-[#0C0C20]">{metrics.points}</div>
+            <div className="text-[11px] text-[#6B7280]">
+              Poin TAK / Portofolio Kemahasiswaan
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 bg-[#F9FAFB] border border-[#F3F4F6] p-3.5 rounded-xl">
+          <div className="w-10 h-10 rounded-full bg-[#FEF3C7] text-[#D89201] flex items-center justify-center shrink-0">
+            <Users className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="font-bold text-[#0C0C20]">{metrics.maxTeam}</div>
+            <div className="text-[11px] text-[#6B7280]">
+              Batas Maksimal Anggota per Tim
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 bg-[#F0FDF4] border border-[#DCFCE7] p-3.5 rounded-xl">
+          <div className="w-10 h-10 rounded-full bg-[#D1FAE5] text-[#10B981] flex items-center justify-center shrink-0">
+            <Zap className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="font-bold text-[#065F46]">
+              {metrics.candidatesReady}
+            </div>
+            <div className="text-[11px] text-[#047857]">
+              Siap Join Lintas Fakultas
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h4 className="text-[10px] font-bold text-[#9CA3AF] uppercase tracking-wider mb-3">
+          Persyaratan Wajib
+        </h4>
+        <ul className="space-y-3">
+          {metrics.requirements.map((req, i) => (
+            <li
+              key={i}
+              className="flex items-start gap-2.5 text-sm text-[#4B5563] font-medium leading-snug"
+            >
+              <CheckCircle2 className="w-5 h-5 text-[#10B981] shrink-0" />
+              <span>{req}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+// ============================================================
+// COMPONENT: SidebarTimeline
+// ============================================================
+
+function SidebarTimeline({ timeline }) {
+  return (
+    <section className="bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-6">
+      <div className="flex items-center justify-between mb-6">
+        <h3 className="text-lg font-bold text-[#0C0C20]">Tahapan & Timeline</h3>
+        <Clock className="w-5 h-5 text-[#9CA3AF]" />
+      </div>
+
+      <div className="relative pl-3 space-y-6 before:absolute before:inset-y-2 before:left-[17px] before:w-0.5 before:bg-gray-100">
+        {timeline.map((step, idx) => (
+          <div key={idx} className="relative flex items-start gap-4">
+            <div className="relative z-10 shrink-0 mt-1">
+              {step.status === "completed" && (
+                <div className="w-6 h-6 rounded-full bg-[#10B981] flex items-center justify-center border-4 border-white shadow-sm">
+                  <CheckCircle2 className="w-3 h-3 text-white" />
+                </div>
+              )}
+              {step.status === "active" && (
+                <div className="w-6 h-6 rounded-full bg-white border-4 border-[#F59E0B] shadow-sm flex items-center justify-center">
+                  <Circle className="w-2 h-2 fill-[#F59E0B] text-[#F59E0B]" />
+                </div>
+              )}
+              {step.status === "pending" && (
+                <div className="w-6 h-6 rounded-full bg-gray-200 border-4 border-white shadow-sm" />
+              )}
+            </div>
+            <div>
+              <h4
+                className={`text-sm font-bold ${step.status === "active" ? "text-[#0C0C20]" : "text-[#4B5563]"}`}
+              >
+                {step.title}
+              </h4>
+
+              {step.badge && (
+                <div className="inline-block px-2 py-0.5 bg-[#FEE2E2] text-[#DC2626] text-[10px] font-bold rounded mt-1 mb-1">
+                  {step.badge}
+                </div>
+              )}
+
+              <p
+                className={`text-[11px] ${step.status === "active" ? "text-[#D89201] font-medium" : "text-[#9CA3AF]"}`}
+              >
+                {step.date}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ============================================================
+// MAIN PAGE: CompetitionDetail
+// ============================================================
+
+function CompetitionDetailContent({ params }) {
+  // Unwrap params using React.use() if it's a promise (Next.js 15+), or useParams() fallback
+  const unwrappedParams = params ? (typeof params.then === "function" ? use(params) : params) : {};
+  const routeParams = useParams();
+  const id = unwrappedParams?.id || routeParams?.id;
+
+  const competition = getCompetitionById(id);
+
+  const currentDetail = {
+    ...detailData,
+    title: competition.title,
+    category: competition.category,
+    description: competition.description || detailData.description,
+    deadline: competition.deadline || detailData.deadline,
+    footerText: competition.footerText || detailData.footerText,
+  };
+
+  const currentSkills = {
+    ...requiredSkills,
+    roles: competition.rolesNeeded || requiredSkills.roles,
+    tools: competition.tools || requiredSkills.tools,
+    note: competition.note || requiredSkills.note,
+  };
+
+  const currentMetrics = {
+    ...metricsData,
+    prize: competition.prize
+      ? String(competition.prize).startsWith("Hadiah") ||
+        String(competition.prize).startsWith("Rp")
+        ? String(competition.prize)
+        : `Hadiah ${competition.prize}`
+      : metricsData.prize,
+    points: competition.takPoints
+      ? `${competition.takPoints} Poin TAK`
+      : metricsData.points,
+    maxTeam: competition.maxTeam || metricsData.maxTeam,
+    candidatesReady: competition.candidatesReady || metricsData.candidatesReady,
+    requirements: competition.requirements || metricsData.requirements,
+  };
+
+  return (
+    <div className="min-h-screen w-full max-w-full bg-[#FAFAFA] font-sans pb-16">
+      <main className="w-full max-w-full px-4 md:px-8 lg:px-12 py-8">
+        {/* Top Breadcrumb & Alerts */}
+        <DetailBreadcrumb title={competition?.title || "DETAIL & CARI TIM"} />
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* LEFT COLUMN: Hero & Candidates (Team Detail) */}
+          <div className="lg:col-span-8 space-y-6">
+            <DetailHeroCard data={currentDetail} />
+            <TeamDetailSection candidates={mockCandidates} />
+          </div>
+
+          {/* RIGHT COLUMN: Sidebar Cards */}
+          <div className="lg:col-span-4 space-y-6">
+            <SidebarSkills skills={currentSkills} />
+            <SidebarMetrics metrics={currentMetrics} />
+            <SidebarTimeline timeline={timelineData} />
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default function CompetitionDetail({ params }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen w-full max-w-full bg-[#FAFAFA] font-sans pb-16">
+          <main className="w-full max-w-full px-4 md:px-8 lg:px-12 py-8 animate-pulse">
+            <div className="h-8 w-64 bg-gray-200 rounded-full mb-6" />
+            <div className="h-64 bg-gray-200 rounded-3xl" />
+          </main>
+        </div>
+      }
+    >
+      <CompetitionDetailContent params={params} />
+    </Suspense>
+  );
+}
