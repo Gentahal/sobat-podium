@@ -30,7 +30,7 @@ export default function InboxPage() {
           {/* LEFT COLUMN (Col 1-8) */}
           <div className="lg:col-span-8 space-y-5">
             
-            {/* Hero Banner Card (Selaras dengan Matchmaking) */}
+            {/* Hero Banner Card*/}
             <section className="bg-[#0C0C20] rounded-[28px] p-6 sm:p-8 text-white relative overflow-hidden shadow-sm flex flex-col justify-between">
               {/* Efek Glow */}
               <div className="absolute -top-20 -right-20 w-80 h-80 bg-[#D89201]/10 rounded-full blur-3xl pointer-events-none" />
@@ -49,7 +49,7 @@ export default function InboxPage() {
                 </p>
               </div>
 
-              {/* Status Toggle (Posisi bawah, dibatasi garis transparan) */}
+              {/* Status Toggle*/}
               <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/10">
                 <div className="flex items-center gap-3">
                   <div className={`w-2.5 h-2.5 rounded-full shadow-sm ${isAvailable ? 'bg-[#10B981]' : 'bg-gray-500 animate-pulse'}`}></div>
