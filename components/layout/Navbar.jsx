@@ -5,7 +5,7 @@ import { SobatPodiumLogo } from "@/components/icons/AuthIcons";
 
 const LINKS = [
   { key: "dashboard", label: "Dashboard", href: "/dashboard" },
-  { key: "lomba", label: "Lomba", href: "/lomba" },
+  { key: "competition", label: "Competition", href: "/competition" },
   { key: "matchmaking", label: "Matchmaking", href: "/matchmaking" },
   { key: "inbox", label: "Inbox", href: "/inbox" },
 ];
