@@ -2,349 +2,337 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Navbar from "@/components/layout/Navbar";
 
 export default function InboxPage() {
   const [isAvailable, setIsAvailable] = useState(false);
   const [activeTab, setActiveTab] = useState("masuk");
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] text-gray-900 font-sans px-4 py-6 md:p-6 lg:p-8">
-      {/* 1. TOP NAVBAR */}
-      <header className="max-w-7xl mx-auto mb-6">
-        <nav className="bg-white rounded-full px-6 py-3 flex items-center justify-between shadow-sm border border-gray-100">
-          <Link href="/dashboard" className="flex items-center gap-2 font-extrabold text-lg text-black hover:opacity-90 transition">
-            <div className="w-8 h-8 bg-[#0C0C20] rounded-full flex items-center justify-center text-[#D89201]">
-              <IconUsers className="w-4 h-4" />
-            </div>
-            SOBATPODIUM
-          </Link>
-          
-          <div className="hidden md:flex items-center gap-7 text-sm font-semibold text-gray-500">
-            <Link href="/dashboard" className="hover:text-black transition">
-              Dashboard
-            </Link>
-            <Link href="/lomba" className="hover:text-black transition">
-              Lomba
-            </Link>
-            <Link href="/matchmaking" className="hover:text-black transition">
-              Matchmaking
-            </Link>
-            <Link href="/inbox" className="text-black border-b-2 border-[#D89201] pb-1 flex items-center gap-1.5">
-              Inbox 
-              <span className="bg-red-50 text-red-600 px-2 py-0.5 rounded-full text-[10px] font-bold border border-red-100">3</span>
-            </Link>
-          </div>
+    <div className="min-h-screen bg-[#F8F9FA] text-[#0C0C20] flex flex-col justify-between selection:bg-[#FEDC8A]">
+      
+      {/* TOP NAVBAR */}
+      <Navbar active="inbox" inboxCount={3} />
 
-          <div className="flex items-center gap-3">
-            <button className="bg-[#0C0C20] text-white text-sm font-semibold px-5 py-2 rounded-full hover:bg-gray-800 transition cursor-pointer">
-              Buat Tim
-            </button>
-            <Link href="/profil/me">
-              <img src="https://i.pravatar.cc/100?img=11" alt="Profile" className="w-9 h-9 rounded-full border border-gray-200 hover:border-[#D89201] transition" />
-            </Link>
-          </div>
-        </nav>
-      </header>
-
-      {/* Breadcrumb */}
-      <div className="max-w-7xl mx-auto mb-4 text-xs font-bold text-[#D89201] flex items-center gap-2 uppercase tracking-wider">
-        INBOX <IconChevronRight className="w-3 h-3 text-gray-400" />
-      </div>
-
-      {/* 2. MAIN BENTO GRID LAYOUT */}
-      <main className="max-w-7xl mx-auto grid grid-cols-1 xl:grid-cols-12 gap-6">
+      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
         
-        {/* LEFT COLUMN (Col 1-8) */}
-        <div className="xl:col-span-8 flex flex-col gap-5">
-          
-          {/* Hero Banner Card */}
-          <div className="bg-[#12121A] rounded-[24px] p-6 md:p-8 relative overflow-hidden shadow-lg">
-            <div className="inline-flex items-center gap-2 bg-[#251E10] border border-[#D89201]/30 text-[#D89201] text-[10px] uppercase font-bold px-3 py-1.5 rounded-full mb-4">
-              <IconShield className="w-3 h-3" /> PROTOKOL ANTI-FREE-RIDER AKTIF
-            </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold mb-3 tracking-tight text-white flex items-center gap-2">
-              KELOLA UNDANGAN TIM FORMAL ANDA <IconArrowRight className="w-6 h-6" />
-            </h1>
-            <p className="text-gray-400 text-sm md:text-[15px] max-w-2xl mb-8 leading-relaxed">
-              Tolak atau terima tawaran kolaborasi lintas fakultas secara transparan tanpa beban canggung di DM media sosial. Setiap undangan diikat dengan pakta integritas dan rapor kompetisi.
-            </p>
-            
-            {/* Toggle Card */}
-            <div className="bg-[#1C1C28] border border-gray-800 rounded-2xl p-4 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className={`w-2.5 h-2.5 rounded-full shadow-sm ${isAvailable ? 'bg-green-500' : 'bg-gray-500'}`}></div>
-                <div>
-                  <div className="font-bold text-sm text-white">Status: {isAvailable ? 'Available' : 'Not Available'}</div>
-                  <div className="text-xs text-gray-400">Aktifkan agar profil kamu dapat ditemukan rekan lain</div>
-                </div>
-              </div>
-              <button 
-                onClick={() => setIsAvailable(!isAvailable)}
-                className={`w-11 h-6 rounded-full transition-colors relative flex items-center cursor-pointer ${isAvailable ? 'bg-green-500' : 'bg-gray-600'}`}
-              >
-                <div className={`w-4 h-4 bg-white rounded-full absolute transition-transform shadow-md ${isAvailable ? 'translate-x-6' : 'translate-x-1'}`}></div>
-              </button>
-            </div>
-          </div>
-
-          {/* Tabs Navigation */}
-          <div className="bg-white rounded-2xl p-2 flex flex-wrap items-center justify-between text-black shadow-sm border border-gray-100">
-            <div className="flex gap-2">
-              <button 
-                onClick={() => setActiveTab('masuk')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition cursor-pointer ${activeTab === 'masuk' ? 'bg-[#FFF4D9] text-[#D89201]' : 'text-gray-500 hover:bg-gray-50'}`}
-              >
-                <IconInbox className="w-4 h-4" /> Undangan Masuk (3)
-              </button>
-              <button 
-                onClick={() => setActiveTab('terkirim')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition cursor-pointer ${activeTab === 'terkirim' ? 'bg-[#FFF4D9] text-[#D89201]' : 'text-gray-500 hover:bg-gray-50'}`}
-              >
-                <IconSend className="w-4 h-4" /> Undangan Terkirim (2)
-              </button>
-              <button className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-gray-500 hover:bg-gray-50 transition cursor-pointer">
-                <IconClipboard className="w-4 h-4" /> Menunggu Rapor (1)
-              </button>
-            </div>
-            <div className="pr-4 text-xs font-semibold text-gray-400 hidden md:flex items-center gap-1">
-              Urutan: <span className="text-black cursor-pointer flex items-center gap-1">Terkritis <IconChevronDown className="w-3 h-3" /></span>
-            </div>
-          </div>
-
-          {/* Invitation Cards */}
-          <div className="flex flex-col gap-4">
-            
-            {/* Card 1 */}
-            <div className="bg-white rounded-3xl p-6 border-l-[5px] border-l-red-500 border border-gray-100 shadow-sm relative">
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <img src="https://i.pravatar.cc/100?img=5" alt="Sarah" className="w-12 h-12 rounded-full border border-gray-200" />
-                  <div>
-                    <h3 className="font-extrabold text-lg text-gray-900">Sarah Salsabila</h3>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="bg-teal-50 border border-teal-100 text-teal-700 text-[10px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wider">
-                        Anti Free-Rider
-                      </span>
-                      <span className="text-gray-400 text-xs font-medium flex items-center gap-1">
-                        <IconAcademic className="w-3 h-3" /> Teknik Informatika • IF-45
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-100 text-sm font-bold flex items-center gap-1">
-                  <IconStar className="w-4 h-4 text-[#D89201] fill-[#D89201]" /> 4.9 <span className="text-gray-400 text-xs font-medium ml-1">(7 Lomba Selesai)</span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-2 mb-4">
-                <span className="bg-gray-50 border border-gray-200 text-gray-700 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                  <IconTrophy className="w-3 h-3" /> GEMASTIK XVII: Divisi UX Design
-                </span>
-                <span className="bg-red-50 border border-red-200 text-red-600 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                  <IconFlame className="w-3 h-3" /> Sisa 2 Hari (H-2 Penutupan)
-                </span>
-                <span className="bg-[#FFF4D9] border border-[#FDE29F] text-[#D89201] text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                  <IconPalette className="w-3 h-3" /> Hipster (Lead UI/UX Designer)
-                </span>
-              </div>
-
-              <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4 text-sm text-gray-600 mb-5 leading-relaxed font-medium">
-                "Halo Dimas, tim kami membutuhkan 1 Lead UI/UX Designer untuk finalisasi proposal & prototipe Figma GEMASTIK XVII. Kami melihat portofolio Behance kamu sangat relevan. Bersedia bergabung?"
-              </div>
-
-              <div className="flex justify-end gap-3">
-                <button className="px-6 py-2.5 rounded-full text-sm font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition cursor-pointer">
-                  Tolak dengan Sopan
-                </button>
-                <button className="px-6 py-2.5 rounded-full text-sm font-bold bg-[#D89201] text-black hover:bg-[#FEC008] transition flex items-center gap-2 cursor-pointer">
-                  <IconUserCheck className="w-4 h-4" /> Terima & Gabung Tim
-                </button>
-              </div>
-            </div>
-
-            {/* Card 2 */}
-            <div className="bg-white rounded-3xl p-6 border-l-[5px] border-l-red-500 border border-gray-100 shadow-sm relative">
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <img src="https://i.pravatar.cc/100?img=12" alt="Farhan" className="w-12 h-12 rounded-full border border-gray-200" />
-                  <div>
-                    <h3 className="font-extrabold text-lg text-gray-900">Farhan Rizky</h3>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="bg-blue-50 border border-blue-100 text-blue-700 text-[10px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wider">
-                        Fast Runner
-                      </span>
-                      <span className="text-gray-400 text-xs font-medium flex items-center gap-1">
-                        <IconLightning className="w-3 h-3" /> Teknik Elektro • FTE-22
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-100 text-sm font-bold flex items-center gap-1">
-                  <IconStar className="w-4 h-4 text-[#D89201] fill-[#D89201]" /> 4.9 <span className="text-gray-400 text-xs font-medium ml-1">(4 Lomba Selesai)</span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-2 mb-4">
-                <span className="bg-gray-50 border border-gray-200 text-gray-700 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                  <IconCode className="w-3 h-3" /> Compfest 17 - Software Engineering Challenge (Sisa 3 Hari)
-                </span>
-                <span className="bg-[#FFF4D9] border border-[#FDE29F] text-[#D89201] text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                  <IconTerminal className="w-3 h-3" /> Hacker (Frontend / Prototyper)
-                </span>
-              </div>
-
-              <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4 text-sm text-gray-600 mb-5 leading-relaxed font-medium">
-                "Halo Dimas, kami butuh frontend engineer untuk slicing komponen UI dan dashboard React.js. Proyek sudah 60% siap dan repositori GitHub telah distrukturisasi rapi."
-              </div>
-
-              <div className="flex justify-end gap-3">
-                <button className="px-6 py-2.5 rounded-full text-sm font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition cursor-pointer">
-                  Tolak dengan Sopan
-                </button>
-                <button className="px-6 py-2.5 rounded-full text-sm font-bold bg-[#D89201] text-black hover:bg-[#FEC008] transition flex items-center gap-2 cursor-pointer">
-                  <IconUserCheck className="w-4 h-4" /> Terima & Gabung Tim
-                </button>
-              </div>
-            </div>
-
-            {/* Card 3: Accepted State */}
-            <div className="bg-white rounded-3xl border border-green-100 shadow-sm relative overflow-hidden mt-2">
-              <div className="h-1 w-full bg-green-400"></div>
-              
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-5 border-b border-gray-100 pb-4">
-                  <div className="bg-green-50 text-green-600 border border-green-200 text-[10px] font-extrabold px-3 py-1 rounded-full flex items-center gap-1.5 uppercase tracking-wider">
-                    <IconCheckCircle className="w-3.5 h-3.5" /> DITERIMA & BERGABUNG
-                  </div>
-                  <div className="text-xs text-gray-400 font-medium">Dikonfirmasi pada 24 Okt 2025, 14:20 WIB</div>
-                </div>
-                
-                <div className="flex items-center justify-between mb-5">
-                  <div className="flex items-center gap-3">
-                    <img src="https://i.pravatar.cc/100?img=9" alt="Nabila" className="w-10 h-10 rounded-full border border-gray-200" />
-                    <div>
-                      <h3 className="font-extrabold text-base text-gray-900">Sarah Nabila (Manajemen FEB • Smstr 7)</h3>
-                      <div className="text-xs text-gray-500 font-medium mt-0.5">Kompetisi: The 15th National Case ITB</div>
-                    </div>
-                  </div>
-                  <span className="bg-[#FFF4D9] border border-[#FDE29F] text-[#D89201] text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                    <IconTrendingUp className="w-3 h-3" /> Hustler (Pitch & Business Deck)
-                  </span>
-                </div>
-
-                <div className="bg-orange-50/50 border border-orange-100 p-3.5 rounded-xl text-xs text-gray-700 flex gap-3 mb-5 items-start">
-                  <IconAlertTriangle className="w-4 h-4 text-orange-500 flex-shrink-0 mt-0.5" />
-                  <p className="leading-relaxed">
-                    <strong className="text-orange-800">Protokol Komitmen Tim Aktif:</strong> Status ketersediaan "Open to Collaborate" otomatis dinonaktifkan untuk mencegah spam undangan baru saat kamu berada dalam tim aktif hingga kompetisi berakhir.
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between pt-1">
-                  <div className="text-[11px] text-gray-400 font-mono bg-gray-50 px-2 py-1 rounded border border-gray-100">Kode Ruang Tim: #GEM-CASE-2025</div>
-                  <Link href="/dashboard" className="text-[#D89201] text-sm font-bold hover:underline flex items-center gap-1.5">
-                    Buka Workspace Tim <IconArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-
+        {/* Breadcrumb */}
+        <div className="mb-6">
+          <div className="flex items-center gap-1 text-xs font-bold text-[#D89201] tracking-wider uppercase mb-1">
+            <Link href="/inbox" className="hover:underline">INBOX</Link>
+            <span className="text-[#D89201]">&gt;</span>
           </div>
         </div>
 
-        {/* RIGHT COLUMN (Col 9-12 Sidebar) */}
-        <div className="xl:col-span-4 flex flex-col gap-5">
+        {/* MAIN BENTO GRID LAYOUT */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           
-          {/* Metrics Widget */}
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="font-extrabold text-lg text-gray-900">Metrik Kolaborasi</h3>
-              <IconChart className="w-5 h-5 text-gray-400" />
-            </div>
+          {/* LEFT COLUMN (Col 1-8) */}
+          <div className="lg:col-span-8 space-y-5">
             
-            <div className="grid grid-cols-2 gap-3 mb-5">
-              <div className="bg-[#F8F9FA] border border-gray-100 rounded-2xl p-4">
-                <div className="flex justify-between items-start mb-2">
-                  <div className="text-[#D89201] bg-[#FFF4D9] p-1.5 rounded-lg"><IconInbox className="w-4 h-4" /></div>
-                  <span className="text-[9px] font-extrabold text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-100 uppercase tracking-wider">Aktif</span>
+            {/* Hero Banner Card (Selaras dengan Matchmaking) */}
+            <section className="bg-[#0C0C20] rounded-[28px] p-6 sm:p-8 text-white relative overflow-hidden shadow-sm flex flex-col justify-between">
+              {/* Efek Glow */}
+              <div className="absolute -top-20 -right-20 w-80 h-80 bg-[#D89201]/10 rounded-full blur-3xl pointer-events-none" />
+
+              <div className="relative z-10">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/10 text-[#FEDC8A] text-[11px] font-semibold tracking-wide mb-3">
+                  <IconShield className="w-3.5 h-3.5" /> PROTOKOL ANTI-FREE-RIDER AKTIF
                 </div>
-                <div className="text-3xl font-black text-gray-900 mb-0.5">3</div>
-                <div className="text-xs font-semibold text-gray-500">Undangan Masuk</div>
+
+                <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-white mb-3 leading-snug flex items-center gap-2">
+                  KELOLA UNDANGAN TIM FORMAL ANDA <IconArrowRight className="w-6 h-6" />
+                </h1>
+
+                <p className="text-gray-300 text-xs sm:text-sm leading-relaxed max-w-xl mb-6">
+                  Tolak atau terima tawaran kolaborasi lintas fakultas secara transparan tanpa beban canggung di DM media sosial. Setiap undangan diikat dengan pakta integritas dan rapor kompetisi.
+                </p>
               </div>
-              
-              <div className="bg-[#F8F9FA] border border-gray-100 rounded-2xl p-4">
-                <div className="flex justify-between items-start mb-2">
-                  <div className="text-gray-600 bg-gray-200 p-1.5 rounded-lg"><IconSend className="w-4 h-4" /></div>
-                  <span className="text-[9px] font-extrabold text-gray-500 bg-gray-100 px-2 py-0.5 rounded border border-gray-200 uppercase tracking-wider">Pending</span>
+
+              {/* Status Toggle (Posisi bawah, dibatasi garis transparan) */}
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/10">
+                <div className="flex items-center gap-3">
+                  <div className={`w-2.5 h-2.5 rounded-full shadow-sm ${isAvailable ? 'bg-[#10B981]' : 'bg-gray-500 animate-pulse'}`}></div>
+                  <div>
+                    <div className="font-bold text-sm text-[#FEDC8A]">Status: {isAvailable ? 'Available' : 'Not Available'}</div>
+                    <div className="text-[11px] text-gray-400">Aktifkan agar profil kamu dapat ditemukan rekan lain</div>
+                  </div>
                 </div>
-                <div className="text-3xl font-black text-gray-900 mb-0.5">2</div>
-                <div className="text-xs font-semibold text-gray-500">Undangan Terkirim</div>
+                <button 
+                  onClick={() => setIsAvailable(!isAvailable)}
+                  className={`w-11 h-6 rounded-full transition-colors relative flex items-center cursor-pointer ${isAvailable ? 'bg-[#10B981]' : 'bg-white/20 hover:bg-white/30'}`}
+                >
+                  <div className={`w-4 h-4 bg-white rounded-full absolute transition-transform shadow-md ${isAvailable ? 'translate-x-6' : 'translate-x-1'}`}></div>
+                </button>
               </div>
-              
-              <div className="bg-[#F8F9FA] border border-gray-100 rounded-2xl p-4">
-                <div className="flex justify-between items-start mb-2">
-                  <div className="text-teal-600 bg-teal-50 p-1.5 rounded-lg"><IconUsers className="w-4 h-4" /></div>
-                  <span className="text-[9px] font-extrabold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-100 uppercase tracking-wider">1 Tim</span>
-                </div>
-                <div className="text-3xl font-black text-gray-900 mb-0.5">1</div>
-                <div className="text-xs font-semibold text-gray-500">Tim Aktif Berjalan</div>
+            </section>
+
+            {/* Tabs Navigation */}
+            <div className="bg-white rounded-[24px] p-2 flex flex-wrap items-center justify-between shadow-sm border border-gray-100">
+              <div className="flex gap-2">
+                <button 
+                  onClick={() => setActiveTab('masuk')}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer ${activeTab === 'masuk' ? 'bg-[#0C0C20] text-white font-bold shadow-xs' : 'text-gray-600 font-semibold hover:bg-gray-50'}`}
+                >
+                  <IconInbox className="w-4 h-4" /> Undangan Masuk (3)
+                </button>
+                <button 
+                  onClick={() => setActiveTab('terkirim')}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer ${activeTab === 'terkirim' ? 'bg-[#0C0C20] text-white font-bold shadow-xs' : 'text-gray-600 font-semibold hover:bg-gray-50'}`}
+                >
+                  <IconSend className="w-4 h-4" /> Undangan Terkirim (2)
+                </button>
+                <button className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-gray-500 hover:bg-gray-50 transition cursor-pointer">
+                  <IconClipboard className="w-4 h-4" /> Menunggu Rapor (1)
+                </button>
               </div>
-              
-              <div className="bg-[#F8F9FA] border border-gray-100 rounded-2xl p-4">
-                <div className="flex justify-between items-start mb-2">
-                  <div className="text-[#D89201] bg-[#FFF4D9] p-1.5 rounded-lg"><IconStar className="w-4 h-4 fill-[#D89201]" /></div>
-                  <span className="text-[9px] font-extrabold text-[#D89201] bg-[#FFF4D9] px-2 py-0.5 rounded border border-[#FDE29F] uppercase tracking-wider">Top 5%</span>
-                </div>
-                <div className="text-3xl font-black text-gray-900 mb-0.5">4.9</div>
-                <div className="text-xs font-semibold text-gray-500">Reputasi Rekan</div>
+              <div className="pr-4 text-xs font-medium text-gray-500 hidden md:flex items-center gap-1">
+                Urutkan: <span className="text-[#0C0C20] font-bold cursor-pointer flex items-center gap-1">Terkritis <IconChevronDown className="w-3 h-3" /></span>
               </div>
             </div>
 
-            <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4 flex gap-3 items-start">
-              <IconShield className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
-              <p className="text-[11px] text-gray-500 font-medium leading-relaxed">
-                Skor reputasi dihitung secara adil berdasarkan 9 evaluasi ulasan sejawat tanpa bias relasi pertemanan.
+            {/* Invitation Cards */}
+            <div className="flex flex-col gap-4">
+              
+              {/* Card 1 */}
+              <div className="bg-white rounded-[24px] p-5 sm:p-6 border-l-[5px] border-l-red-500 border border-gray-100 shadow-sm relative hover:border-gray-200 transition-all">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <img src="https://i.pravatar.cc/100?img=5" alt="Sarah" className="w-12 h-12 rounded-full border border-gray-200 object-cover" />
+                    <div>
+                      <h3 className="font-extrabold text-sm sm:text-base text-[#0C0C20]">Sarah Salsabila</h3>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="bg-emerald-50 border border-emerald-100 text-emerald-600 text-[9px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wider">
+                          Anti Free-Rider
+                        </span>
+                        <span className="text-gray-500 text-[11px] font-medium flex items-center gap-1">
+                          <IconAcademic className="w-3 h-3" /> FIK • DKV
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-100 text-xs font-bold flex items-center gap-1">
+                    <IconStar className="w-3.5 h-3.5 text-[#D89201] fill-[#D89201]" /> 4.9 <span className="text-gray-400 text-[10px] font-medium ml-1 hidden sm:inline">(7 Lomba Selesai)</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2 mb-4">
+                  <span className="bg-gray-50 border border-gray-200 text-gray-700 text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
+                    <IconTrophy className="w-3 h-3" /> GEMASTIK XVII: Divisi UX Design
+                  </span>
+                  <span className="bg-[#FEE2E2] border border-red-200 text-[#DC2626] text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
+                    <IconFlame className="w-3 h-3" /> Sisa 2 Hari
+                  </span>
+                  <span className="bg-[#FEDC8A] border border-amber-200/50 text-[#0C0C20] text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
+                    <IconPalette className="w-3 h-3" /> Hipster (Lead UI/UX)
+                  </span>
+                </div>
+
+                <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4 text-xs text-gray-600 mb-5 leading-relaxed font-medium">
+                  "Halo, tim kami membutuhkan 1 Lead UI/UX Designer untuk finalisasi proposal & prototipe Figma GEMASTIK XVII. Kami melihat portofolio Behance kamu sangat relevan. Bersedia bergabung?"
+                </div>
+
+                <div className="flex justify-end gap-3">
+                  <button className="px-5 py-2.5 rounded-xl text-xs font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition cursor-pointer">
+                    Tolak Sopan
+                  </button>
+                  <button className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#D89201] text-[#0C0C20] hover:bg-[#FEC008] transition flex items-center gap-2 cursor-pointer shadow-2xs">
+                    <IconUserCheck className="w-3.5 h-3.5" /> Terima & Gabung
+                  </button>
+                </div>
+              </div>
+
+              {/* Card 2 */}
+              <div className="bg-white rounded-[24px] p-5 sm:p-6 border-l-[5px] border-l-red-500 border border-gray-100 shadow-sm relative hover:border-gray-200 transition-all">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <img src="https://i.pravatar.cc/100?img=12" alt="Farhan" className="w-12 h-12 rounded-full border border-gray-200 object-cover" />
+                    <div>
+                      <h3 className="font-extrabold text-sm sm:text-base text-[#0C0C20]">Farhan Rizky</h3>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="bg-blue-50 border border-blue-100 text-blue-600 text-[9px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wider">
+                          Fast Runner
+                        </span>
+                        <span className="text-gray-500 text-[11px] font-medium flex items-center gap-1">
+                          <IconLightning className="w-3 h-3" /> FIF • Informatika
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-100 text-xs font-bold flex items-center gap-1">
+                    <IconStar className="w-3.5 h-3.5 text-[#D89201] fill-[#D89201]" /> 4.9 <span className="text-gray-400 text-[10px] font-medium ml-1 hidden sm:inline">(4 Lomba Selesai)</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2 mb-4">
+                  <span className="bg-gray-50 border border-gray-200 text-gray-700 text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
+                    <IconCode className="w-3 h-3" /> Compfest 17 - Software Eng.
+                  </span>
+                  <span className="bg-rose-50 border border-rose-200 text-rose-600 text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
+                    <IconFlame className="w-3 h-3" /> Sisa 3 Hari
+                  </span>
+                  <span className="bg-[#FEDC8A] border border-amber-200/50 text-[#0C0C20] text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
+                    <IconTerminal className="w-3 h-3" /> Hacker (Frontend)
+                  </span>
+                </div>
+
+                <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4 text-xs text-gray-600 mb-5 leading-relaxed font-medium">
+                  "Halo Dimas, kami butuh frontend engineer untuk slicing komponen UI dan dashboard React.js. Proyek sudah 60% siap dan repositori GitHub telah distrukturisasi rapi."
+                </div>
+
+                <div className="flex justify-end gap-3">
+                  <button className="px-5 py-2.5 rounded-xl text-xs font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition cursor-pointer">
+                    Tolak Sopan
+                  </button>
+                  <button className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#D89201] text-[#0C0C20] hover:bg-[#FEC008] transition flex items-center gap-2 cursor-pointer shadow-2xs">
+                    <IconUserCheck className="w-3.5 h-3.5" /> Terima & Gabung
+                  </button>
+                </div>
+              </div>
+
+              {/* Card 3: Accepted State */}
+              <div className="bg-white rounded-[24px] border border-emerald-100 shadow-sm relative overflow-hidden mt-2">
+                <div className="h-1.5 w-full bg-[#10B981]"></div>
+                
+                <div className="p-5 sm:p-6">
+                  <div className="flex items-center justify-between mb-5 border-b border-gray-100 pb-4">
+                    <div className="bg-emerald-50 text-emerald-600 border border-emerald-200 text-[10px] font-extrabold px-3 py-1.5 rounded-full flex items-center gap-1.5 uppercase tracking-wider">
+                      <IconCheckCircle className="w-3.5 h-3.5" /> DITERIMA & BERGABUNG
+                    </div>
+                    <div className="text-[10px] sm:text-[11px] text-gray-400 font-medium">Dikonfirmasi 24 Okt, 14:20 WIB</div>
+                  </div>
+                  
+                  <div className="flex items-center justify-between mb-5">
+                    <div className="flex items-center gap-3">
+                      <img src="https://i.pravatar.cc/100?img=9" alt="Nabila" className="w-10 h-10 rounded-full border border-gray-200 object-cover" />
+                      <div>
+                        <h3 className="font-extrabold text-sm text-[#0C0C20]">Sarah Nabila (FEB • Manajemen)</h3>
+                        <div className="text-[11px] text-gray-500 font-medium mt-0.5">Kompetisi: The 15th National Case ITB</div>
+                      </div>
+                    </div>
+                    <span className="bg-[#FEDC8A] border border-amber-200/50 text-[#0C0C20] text-[10px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 hidden sm:flex">
+                      <IconTrendingUp className="w-3 h-3" /> Hustler (Biz Deck)
+                    </span>
+                  </div>
+
+                  <div className="bg-amber-50 border border-amber-100 p-3.5 rounded-xl text-xs text-gray-700 flex gap-3 mb-5 items-start">
+                    <IconAlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                    <p className="leading-relaxed">
+                      <strong className="text-amber-800">Protokol Komitmen:</strong> Status "Tersedia" otomatis dinonaktifkan untuk mencegah spam undangan baru saat kamu berada dalam tim aktif hingga perlombaan selesai.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <div className="text-[10px] sm:text-[11px] text-gray-400 font-mono bg-gray-50 px-2.5 py-1.5 rounded border border-gray-100">Tim: #GEM-CASE-2025</div>
+                    <Link href="/dashboard" className="text-[#D89201] text-xs font-bold hover:underline flex items-center gap-1.5">
+                      Buka Workspace <IconArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN (Col 9-12 Sidebar) */}
+          <div className="lg:col-span-4 space-y-6">
+            
+            {/* Metrics Widget */}
+            <aside className="bg-white rounded-[28px] p-6 border border-gray-100 shadow-sm space-y-5">
+              <div className="flex items-center justify-between pb-1">
+                <div className="flex items-center gap-2">
+                  <IconChart className="w-4 h-4 text-[#0C0C20]" />
+                  <h3 className="font-bold text-xs text-[#0C0C20]">Metrik Kolaborasi</h3>
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-3 mb-5">
+                <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
+                  <div className="flex justify-between items-start mb-2">
+                    <div className="text-[#0C0C20] bg-white border border-gray-200 shadow-2xs p-1.5 rounded-lg"><IconInbox className="w-3.5 h-3.5" /></div>
+                    <span className="text-[9px] font-extrabold text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-100 uppercase tracking-wider">Aktif</span>
+                  </div>
+                  <div className="text-2xl font-black text-[#0C0C20] mb-0.5 tracking-tight">3</div>
+                  <div className="text-[10px] font-semibold text-gray-500">Undangan Masuk</div>
+                </div>
+                
+                <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
+                  <div className="flex justify-between items-start mb-2">
+                    <div className="text-gray-500 bg-white border border-gray-200 shadow-2xs p-1.5 rounded-lg"><IconSend className="w-3.5 h-3.5" /></div>
+                    <span className="text-[9px] font-extrabold text-gray-500 bg-gray-100 px-2 py-0.5 rounded border border-gray-200 uppercase tracking-wider">Pending</span>
+                  </div>
+                  <div className="text-2xl font-black text-[#0C0C20] mb-0.5 tracking-tight">2</div>
+                  <div className="text-[10px] font-semibold text-gray-500">Undangan Keluar</div>
+                </div>
+                
+                <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
+                  <div className="flex justify-between items-start mb-2">
+                    <div className="text-[#10B981] bg-emerald-50 border border-emerald-100 shadow-2xs p-1.5 rounded-lg"><IconUsers className="w-3.5 h-3.5" /></div>
+                    <span className="text-[9px] font-extrabold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 uppercase tracking-wider">1 Tim</span>
+                  </div>
+                  <div className="text-2xl font-black text-[#0C0C20] mb-0.5 tracking-tight">1</div>
+                  <div className="text-[10px] font-semibold text-gray-500">Proyek Berjalan</div>
+                </div>
+                
+                <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
+                  <div className="flex justify-between items-start mb-2">
+                    <div className="text-[#D89201] bg-[#FEDC8A] border border-amber-200 shadow-2xs p-1.5 rounded-lg"><IconStar className="w-3.5 h-3.5 fill-[#D89201]" /></div>
+                    <span className="text-[9px] font-extrabold text-[#D89201] bg-amber-50 px-2 py-0.5 rounded border border-amber-200 uppercase tracking-wider">Top 5%</span>
+                  </div>
+                  <div className="text-2xl font-black text-[#0C0C20] mb-0.5 tracking-tight">4.9</div>
+                  <div className="text-[10px] font-semibold text-gray-500">Reputasi Rekan</div>
+                </div>
+              </div>
+
+              <div className="p-3 bg-[#E6F9F0] border border-[#A7F3D0] rounded-xl text-[11px] text-emerald-900 leading-relaxed flex gap-2 items-start">
+                <IconShield className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
+                <p>
+                  Skor reputasi dihitung berdasarkan evaluasi ulasan sejawat murni tanpa bias relasi.
+                </p>
+              </div>
+            </aside>
+
+            {/* Rapor Kolaborasi CTA (Selaras dengan banner kuning di Matchmaking) */}
+            <article className="bg-[#FEDC8A] rounded-[24px] p-6 text-[#0C0C20] shadow-sm relative overflow-hidden border border-amber-200/60">
+              <div className="w-10 h-10 bg-[#0C0C20] rounded-xl flex items-center justify-center text-[#D89201] mb-4 shadow-sm">
+                <IconDocument className="w-5 h-5" />
+              </div>
+              <h3 className="font-extrabold text-sm mb-1.5 text-[#0C0C20]">Lomba Selesai? Isi Rapor Kolaborasi</h3>
+              <p className="text-xs text-[#0C0C20]/80 font-medium mb-5 leading-relaxed">
+                Bantu bangun ekosistem mahasiswa bebas free-rider dengan ulasan sejawat yang obyektif dan transparan.
               </p>
-            </div>
-          </div>
+              <button className="w-full bg-[#0C0C20] text-white font-bold py-3 rounded-xl hover:bg-gray-800 transition-colors text-xs flex justify-center items-center gap-2 cursor-pointer shadow-sm">
+                Buka Form Rapor <IconArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </article>
 
-          {/* Rapor Kolaborasi CTA */}
-          <div className="bg-[#FDE29F] rounded-3xl p-6 shadow-sm relative overflow-hidden border border-[#FCD474]">
-            <div className="w-10 h-10 bg-[#0C0C20] rounded-xl flex items-center justify-center text-[#D89201] mb-5 shadow-sm">
-              <IconDocument className="w-5 h-5" />
-            </div>
-            <h3 className="font-extrabold text-lg mb-2 text-gray-900">Lomba Sudah Selesai? Isi Rapor Kolaborasi <IconArrowRight className="w-4 h-4 inline" /></h3>
-            <p className="text-xs text-gray-800 font-medium mb-6 leading-relaxed">
-              Bantu bangun ekosistem mahasiswa berprestasi bebas free-rider dengan ulasan sejawat yang jujur, obyektif, dan transparan.
-            </p>
-            <button className="w-full bg-[#0C0C20] text-white font-bold py-3.5 rounded-2xl hover:bg-black transition text-sm flex justify-center items-center gap-2 cursor-pointer">
-              Buka Form Rapor Kolaborasi <IconArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Etika Kolaborasi */}
-          <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="text-[#D89201] bg-[#FFF4D9] p-2 rounded-lg"><IconHandshake className="w-5 h-5" /></div>
-              <div>
-                <div className="font-bold text-sm text-gray-900">Etika Kolaborasi</div>
-                <div className="text-xs text-gray-500">Pakta Integritas Podium 2025</div>
+            {/* Etika Kolaborasi */}
+            <div className="bg-white rounded-[24px] p-5 shadow-sm border border-gray-100 flex items-center justify-between hover:border-gray-200 transition-all cursor-pointer">
+              <div className="flex items-center gap-3">
+                <div className="text-[#D89201] bg-amber-50 p-2 rounded-xl border border-amber-100"><IconHandshake className="w-4 h-4" /></div>
+                <div>
+                  <div className="font-bold text-xs text-[#0C0C20]">Etika Kolaborasi</div>
+                  <div className="text-[10px] text-gray-500 mt-0.5">Pakta Integritas Podium 2026</div>
+                </div>
               </div>
+              <IconChevronRight className="w-4 h-4 text-gray-400" />
             </div>
-            <button className="text-[#D89201] text-xs font-bold hover:underline cursor-pointer">Pelajari</button>
-          </div>
 
+          </div>
         </div>
       </main>
 
       {/* Footer */}
-      <footer className="max-w-7xl mx-auto mt-10 text-[11px] text-gray-400 font-medium">
+      <footer className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 text-xs text-gray-400 text-center sm:text-left border-t border-gray-200/50 mt-12">
         © 2026 SobatPodium. Platform Agregator Kompetisi Mahasiswa Indonesia
       </footer>
     </div>
   );
 }
 
-/*SVG COMPONENTS*/
+/* =========================================
+   INLINE SVG COMPONENTS 
+   ========================================= */
 const IconUsers = ({ className }) => (
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
 );
