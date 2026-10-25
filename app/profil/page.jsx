@@ -111,12 +111,7 @@ function readStorage() {
 
 function Icon({ file }) {
   return (
-    <img
-      src={ASSET + file}
-      alt=""
-      aria-hidden="true"
-      className="block shrink-0"
-    />
+    <img src={ASSET + file} alt="" aria-hidden="true" className="block shrink-0" />
   );
 }
 
@@ -198,19 +193,13 @@ export default function ProfilePage() {
           {/* Identitas */}
           <section className="rounded-3xl bg-[#2E2E44] p-6 text-white shadow-xl xl:col-span-5 xl:col-start-1 xl:row-start-1">
             <div className="mb-6 flex flex-wrap items-center gap-2 text-[11px] text-gray-300">
-              <span className="rounded-full bg-white/15 px-3 py-1 text-[#FEDC8A]">
-                VERIFIED
-              </span>
+              <span className="rounded-full bg-white/15 px-3 py-1 text-[#FEDC8A]">VERIFIED</span>
               NIM: {profile.nim} • S1 Rekayasa Perangkat Lunak
             </div>
 
             <div className="flex items-center gap-4">
               <div className="relative shrink-0">
-                <img
-                  src={profile.photo || ASSET + "profile-3.png"}
-                  alt={profile.name}
-                  className="h-20 w-20 rounded-xl border border-[#D89201]/40 object-cover"
-                />
+                <img src={profile.photo || ASSET + "profile-3.png"} alt={profile.name} className="h-20 w-20 rounded-xl border border-[#D89201]/40 object-cover" />
                 <span
                   aria-label="Tersedia untuk kolaborasi"
                   className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-[3px] border-[#2E2E44] bg-emerald-500 ring-1 ring-emerald-500"
@@ -218,22 +207,16 @@ export default function ProfilePage() {
               </div>
 
               <div>
-                <h1 className="text-2xl font-bold leading-tight sm:text-[30px]">
-                  {profile.name}
-                </h1>
+                <h1 className="text-2xl font-bold leading-tight sm:text-[30px]">{profile.name}</h1>
                 <span className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#D89201]/20 px-3 py-1 text-xs text-[#FEDC8A]">
                   <Icon file="profile-22.svg" />
                   {profile.role}
                 </span>
-                <p className="mt-2 text-xs text-gray-300">
-                  {profile.subtitle}
-                </p>
+                <p className="mt-2 text-xs text-gray-300">{profile.subtitle}</p>
               </div>
             </div>
 
-            <p className="my-6 text-sm leading-6 text-gray-300">
-              {profile.bio}
-            </p>
+            <p className="my-6 text-sm leading-6 text-gray-300">{profile.bio}</p>
 
             <Link
               href="/profil/edit"
@@ -249,15 +232,10 @@ export default function ProfilePage() {
             icon="profile-6.svg"
             className="xl:col-span-4 xl:col-start-6 xl:row-start-1"
             trailing={
-              <span className="rounded-full border border-emerald-200 bg-emerald-100 px-2 py-1 text-[10px] text-emerald-700">
-                96% Terverifikasi
-              </span>
+              <span className="rounded-full border border-emerald-200 bg-emerald-100 px-2 py-1 text-[10px] text-emerald-700">96% Terverifikasi</span>
             }
           >
-            <p className="text-xs leading-5 text-gray-500">
-              Dinilai melalui peer-review tugas kompetisi riil dan validasi
-              portofolio Figma link.
-            </p>
+            <p className="text-xs leading-5 text-gray-500">Dinilai melalui peer-review tugas kompetisi riil dan validasi portofolio Figma link.</p>
 
             <div className="my-6 flex min-h-[150px] content-start flex-wrap gap-2">
               {profile.skills.map((skill, index) => (
@@ -278,40 +256,23 @@ export default function ProfilePage() {
               ))}
 
               {!profile.skills.length && (
-                <p className="text-sm text-gray-500">
-                  Belum ada keahlian.
-                </p>
+                <p className="text-sm text-gray-500">Belum ada keahlian.</p>
               )}
             </div>
 
             <div className="border-t border-gray-200 pt-4">
               <div className="mb-2 flex justify-between gap-2 text-[11px]">
-                <span className="text-gray-500">
-                  Indeks Kesiapan Slicing / Tech-Handoff
-                </span>
-                <span className="font-semibold text-[#8B5B00]">
-                  Tinggi (88%)
-                </span>
+                <span className="text-gray-500">Indeks Kesiapan Slicing / Tech-Handoff</span>
+                <span className="font-semibold text-[#8B5B00]">Tinggi (88%)</span>
               </div>
-              <div
-                role="progressbar"
-                aria-label="Kesiapan slicing"
-                aria-valuenow={88}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="h-2 rounded-full bg-gray-100"
-              >
+              <div role="progressbar" aria-label="Kesiapan slicing" aria-valuenow={88} aria-valuemin={0} aria-valuemax={100} className="h-2 rounded-full bg-gray-100">
                 <div className="h-full w-[88%] rounded-full bg-[#D89201]" />
               </div>
             </div>
           </Card>
 
           {/* Reputasi */}
-          <Card
-            title="Rapor Reputasi"
-            trailing={<Icon file="profile-8.svg" />}
-            className="xl:col-span-3 xl:col-start-10 xl:row-span-2 xl:row-start-1"
-          >
+          <Card title="Rapor Reputasi" trailing={<Icon file="profile-8.svg" />} className="xl:col-span-3 xl:col-start-10 xl:row-span-2 xl:row-start-1">
             <div className="space-y-4 border-t border-gray-200 pt-4">
               {[
                 ["profile-9.svg", "4.9", "Bebas Free-Rider Certified"],
@@ -319,10 +280,7 @@ export default function ProfilePage() {
                 ["profile-11.svg", "120+ Poin", "Akumulasi TAK / SKPI Kampus"],
                 ["profile-12.svg", "98%", "Tingkat Komitmen & On-Time"],
               ].map(([icon, value, caption]) => (
-                <div
-                  key={value}
-                  className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-[#F7F8FA] p-4"
-                >
+                <div key={value} className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-[#F7F8FA] p-4">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white">
                     <Icon file={icon} />
                   </span>
@@ -330,23 +288,17 @@ export default function ProfilePage() {
                     <p className="text-xl font-bold">
                       {value}
                       {value === "4.9" && (
-                        <span className="ml-1 text-[10px] text-[#8B5B00]">
-                          / 5.0 ★
-                        </span>
+                        <span className="ml-1 text-[10px] text-[#8B5B00]">/ 5.0 ★</span>
                       )}
                     </p>
-                    <p className="mt-1 text-[10px] leading-4 text-gray-500">
-                      {caption}
-                    </p>
+                    <p className="mt-1 text-[10px] leading-4 text-gray-500">{caption}</p>
                   </div>
                 </div>
               ))}
             </div>
 
             <div className="mt-4 flex justify-between gap-2 border-t border-gray-200 pt-4 text-[9px]">
-              <span className="text-gray-500">
-                Diaudit oleh sistem AI Podia
-              </span>
+              <span className="text-gray-500">Diaudit oleh sistem AI Podia</span>
               <span className="flex items-center gap-1 text-emerald-600">
                 <Icon file="profile-13.svg" /> Aman
               </span>
@@ -360,10 +312,7 @@ export default function ProfilePage() {
             trailing={<Icon file="profile-15.svg" />}
             className="xl:col-span-4 xl:col-start-1 xl:row-start-2 xl:min-h-[440px]"
           >
-            <p className="mb-4 text-xs leading-5 text-gray-500">
-              Tautan portofolio telah melalui validasi keaslian kepemilikan
-              repositori & file desain.
-            </p>
+            <p className="mb-4 text-xs leading-5 text-gray-500">Tautan portofolio telah melalui validasi keaslian kepemilikan repositori & file desain.</p>
 
             <div className="space-y-3">
               {portfolios.map(([mark, title, url, color, index]) => (
@@ -388,14 +337,10 @@ export default function ProfilePage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold">{title}</p>
-                    <p className="break-all text-[10px] text-gray-500">
-                      {url.replace(/^https?:\/\//, "")}
-                    </p>
+                    <p className="break-all text-[10px] text-gray-500">{url.replace(/^https?:\/\//, "")}</p>
                   </div>
                   {profile.editedLinks.includes(index) ? (
-                    <span className="text-[9px] text-amber-700">
-                      Pending
-                    </span>
+                    <span className="text-[9px] text-amber-700">Pending</span>
                   ) : (
                     <Icon file="profile-16.svg" />
                   )}
@@ -425,42 +370,24 @@ export default function ProfilePage() {
           >
             <div className="space-y-3">
               {history.map(([medal, title, year, organizer, role, team]) => (
-                <article
-                  key={title}
-                  className="rounded-2xl border border-gray-200 bg-[#FAFBFC] p-3"
-                >
+                <article key={title} className="rounded-2xl border border-gray-200 bg-[#FAFBFC] p-3">
                   <div className="flex items-start gap-2">
                     <span>{medal}</span>
-                    <h3 className="flex-1 text-xs font-semibold leading-5">
-                      {title}
-                    </h3>
-                    <span className="rounded-full bg-gray-100 px-2 py-1 text-[9px] text-gray-500">
-                      {year}
-                    </span>
+                    <h3 className="flex-1 text-xs font-semibold leading-5">{title}</h3>
+                    <span className="rounded-full bg-gray-100 px-2 py-1 text-[9px] text-gray-500">{year}</span>
                   </div>
-                  <p className="my-2 text-[11px] text-gray-500">
-                    {organizer}
-                  </p>
+                  <p className="my-2 text-[11px] text-gray-500">{organizer}</p>
                   <div className="flex flex-wrap gap-2 text-[10px]">
-                    <span className="rounded-full bg-[#FFDF94] px-2 py-1">
-                      {role}
-                    </span>
-                    <span className="rounded-full bg-gray-100 px-2 py-1">
-                      Tim: {team}
-                    </span>
+                    <span className="rounded-full bg-[#FFDF94] px-2 py-1">{role}</span>
+                    <span className="rounded-full bg-gray-100 px-2 py-1">Tim: {team}</span>
                   </div>
                 </article>
               ))}
             </div>
 
             <details className="mt-4 text-[11px]">
-              <summary className="cursor-pointer font-semibold text-[#8B5B00]">
-                Buka Semua Riwayat ↗
-              </summary>
-              <p className="mt-2 text-gray-500">
-                Total 5 kompetisi lainnya terarsip. Detail arsip belum
-                tersedia pada data contoh.
-              </p>
+              <summary className="cursor-pointer font-semibold text-[#8B5B00]">Buka Semua Riwayat ↗</summary>
+              <p className="mt-2 text-gray-500">Total 5 kompetisi lainnya terarsip. Detail arsip belum tersedia pada data contoh.</p>
             </details>
           </Card>
 
@@ -473,27 +400,17 @@ export default function ProfilePage() {
               <div className="flex items-center gap-3 rounded-2xl bg-gray-100 px-4 py-2">
                 <div className="text-right text-[10px]">
                   <p className="text-gray-500">INDEKS KEANDALAN</p>
-                  <p className="text-emerald-600">
-                    100% Lulus Kriteria Tim
-                  </p>
+                  <p className="text-emerald-600">100% Lulus Kriteria Tim</p>
                 </div>
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FEC008] text-sm font-bold">
-                  4.9
-                </span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FEC008] text-sm font-bold">4.9</span>
               </div>
             }
           >
-            <p className="border-b border-gray-200 pb-5 text-sm text-gray-500">
-              Ulasan riil dari rekan satu tim yang divalidasi setelah kompetisi
-              dinyatakan usai.
-            </p>
+            <p className="border-b border-gray-200 pb-5 text-sm text-gray-500">Ulasan riil dari rekan satu tim yang divalidasi setelah kompetisi dinyatakan usai.</p>
 
             <div className="mt-6 grid gap-5 md:grid-cols-2">
               {reviews.map((review, index) => (
-                <article
-                  key={review.name}
-                  className="flex flex-col rounded-2xl border border-gray-200 bg-[#F8F9FB] p-5"
-                >
+                <article key={review.name} className="flex flex-col rounded-2xl border border-gray-200 bg-[#F8F9FB] p-5">
                   <div className="flex items-start gap-3">
                     <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full">
                       <img
@@ -508,9 +425,7 @@ export default function ProfilePage() {
                     </div>
                     <div className="flex-1">
                       <h3 className="text-sm font-bold">{review.name}</h3>
-                      <p className="mt-1 text-[10px] text-gray-500">
-                        {review.role}
-                      </p>
+                      <p className="mt-1 text-[10px] text-gray-500">{review.role}</p>
                     </div>
                     <span className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2 py-1 text-xs">
                       <Icon file="profile-21.svg" />
@@ -518,9 +433,7 @@ export default function ProfilePage() {
                     </span>
                   </div>
 
-                  <blockquote className="my-5 flex-1 text-sm leading-6">
-                    &ldquo;{review.text}&rdquo;
-                  </blockquote>
+                  <blockquote className="my-5 flex-1 text-sm leading-6">&ldquo;{review.text}&rdquo;</blockquote>
 
                   <div className="flex flex-wrap gap-2 border-t border-gray-200 pt-3 text-[10px]">
                     <span
@@ -533,12 +446,8 @@ export default function ProfilePage() {
                     >
                       {review.tags[0]}
                     </span>
-                    <span className="rounded-full border border-gray-200 bg-white px-2 py-1">
-                      {review.tags[1]}
-                    </span>
-                    <span className="ml-auto self-center text-gray-500">
-                      {review.date}
-                    </span>
+                    <span className="rounded-full border border-gray-200 bg-white px-2 py-1">{review.tags[1]}</span>
+                    <span className="ml-auto self-center text-gray-500">{review.date}</span>
                   </div>
                 </article>
               ))}
@@ -548,9 +457,7 @@ export default function ProfilePage() {
       </main>
 
       <footer className="mt-auto border-t border-gray-200 bg-white px-6 py-6 text-xs text-gray-500">
-        <div className="mx-auto max-w-7xl">
-          © 2026 SobatPodium. Platform Agregator Kompetisi Mahasiswa Indonesia
-        </div>
+        <div className="mx-auto max-w-7xl">© 2026 SobatPodium. Platform Agregator Kompetisi Mahasiswa Indonesia</div>
       </footer>
     </div>
   );
