@@ -80,12 +80,7 @@ function readStorage() {
 
 function Icon({ file }) {
   return (
-    <img
-      src={ASSET + file}
-      alt=""
-      aria-hidden="true"
-      className="block shrink-0"
-    />
+    <img src={ASSET + file} alt="" aria-hidden="true" className="block shrink-0" />
   );
 }
 
@@ -142,9 +137,7 @@ export default function EditProfilePage() {
       <EditForm key={revision} profile={profile} />
 
       <footer className="mt-auto border-t border-gray-200 bg-white px-6 py-6 text-xs text-gray-500">
-        <div className="mx-auto max-w-7xl">
-          © 2026 SobatPodium. Platform Agregator Kompetisi Mahasiswa Indonesia
-        </div>
+        <div className="mx-auto max-w-7xl">© 2026 SobatPodium. Platform Agregator Kompetisi Mahasiswa Indonesia</div>
       </footer>
     </div>
   );
@@ -154,11 +147,7 @@ function EditForm({ profile }) {
   const router = useRouter();
   const fileInput = useRef(null);
 
-  const [draft, setDraft] = useState(() => ({
-    ...profile,
-    skills: [...profile.skills],
-    links: [...profile.links],
-  }));
+  const [draft, setDraft] = useState(profile);
 
   const [skill, setSkill] = useState("");
   const [error, setError] = useState("");
@@ -271,14 +260,8 @@ function EditForm({ profile }) {
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-      <nav
-        aria-label="Breadcrumb"
-        className="mb-8 flex flex-wrap items-center gap-3 text-sm font-semibold"
-      >
-        <Link
-          href="/profil"
-          className="flex items-center gap-2 text-gray-500"
-        >
+      <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-3 text-sm font-semibold">
+        <Link href="/profil" className="flex items-center gap-2 text-gray-500">
           PROFIL KAMU <Icon file="edit-1.svg" />
         </Link>
         <span className="flex items-center gap-2 text-[#D89201]">
@@ -289,13 +272,8 @@ function EditForm({ profile }) {
       <form onSubmit={save} className="space-y-5">
         <div className="flex flex-col justify-between gap-4 pb-3 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">
-              Kustomisasi Profil
-            </h1>
-            <p className="mt-2 text-sm text-gray-500">
-              Optimalkan visibilitas Anda di hadapan 4.200+ kapten tim
-              hackathon dan kompetisi nasional.
-            </p>
+            <h1 className="text-3xl font-bold tracking-tight">Kustomisasi Profil</h1>
+            <p className="mt-2 text-sm text-gray-500">Optimalkan visibilitas Anda di hadapan 4.200+ kapten tim hackathon dan kompetisi nasional.</p>
           </div>
 
           <button
@@ -309,12 +287,7 @@ function EditForm({ profile }) {
         </div>
 
         {error && (
-          <p
-            role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-          >
-            {error}
-          </p>
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>
         )}
 
         {/* Identitas */}
@@ -333,14 +306,7 @@ function EditForm({ profile }) {
                 />
               </div>
 
-              <input
-                ref={fileInput}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={uploadPhoto}
-                className="hidden"
-                aria-label="Pilih foto profil"
-              />
+              <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadPhoto} className="hidden" aria-label="Pilih foto profil" />
 
               <button
                 type="button"
@@ -355,9 +321,7 @@ function EditForm({ profile }) {
 
             <div className="min-w-0 flex-1 space-y-4">
               <label className="block">
-                <span className="mb-1 block text-[10px] tracking-wide text-[#FEDC8A]">
-                  NAMA LENGKAP & GELAR MAHASISWA
-                </span>
+                <span className="mb-1 block text-[10px] tracking-wide text-[#FEDC8A]">NAMA LENGKAP & GELAR MAHASISWA</span>
                 <input
                   required
                   maxLength={80}
@@ -370,22 +334,12 @@ function EditForm({ profile }) {
 
               <div className="grid gap-4 md:grid-cols-2">
                 <label>
-                  <span className="mb-1 block text-xs text-gray-400">
-                    Program Studi & Fakultas
-                  </span>
-                  <input
-                    required
-                    maxLength={120}
-                    value={draft.study}
-                    onChange={(event) => update("study", event.target.value)}
-                    className={darkInput}
-                  />
+                  <span className="mb-1 block text-xs text-gray-400">Program Studi & Fakultas</span>
+                  <input required maxLength={120} value={draft.study} onChange={(event) => update("study", event.target.value)} className={darkInput} />
                 </label>
 
                 <div>
-                  <p className="mb-1 text-xs text-gray-400">
-                    NIM / Semester Aktif
-                  </p>
+                  <p className="mb-1 text-xs text-gray-400">NIM / Semester Aktif</p>
                   <div className="flex gap-2">
                     <input
                       aria-label="NIM"
@@ -406,9 +360,7 @@ function EditForm({ profile }) {
                       className={darkInput + " max-w-[130px]"}
                     >
                       {Array.from({ length: 14 }, (_, index) => (
-                        <option key={index} value={String(index + 1)}>
-                          Semester {index + 1}
-                        </option>
+                        <option key={index} value={String(index + 1)}>Semester {index + 1}</option>
                       ))}
                     </select>
                   </div>
@@ -419,12 +371,8 @@ function EditForm({ profile }) {
 
           <div className="mt-6 border-t border-white/10 pt-5">
             <div className="mb-2 flex justify-between gap-3 text-[11px]">
-              <label htmlFor="bio" className="text-[#FEDC8A]">
-                BIO & PERSONA KOMPETISI (ELEVATOR PITCH)
-              </label>
-              <span className="shrink-0 text-gray-400">
-                {draft.bio.length}/250 Karakter
-              </span>
+              <label htmlFor="bio" className="text-[#FEDC8A]">BIO & PERSONA KOMPETISI (ELEVATOR PITCH)</label>
+              <span className="shrink-0 text-gray-400">{draft.bio.length}/250 Karakter</span>
             </div>
             <textarea
               id="bio"
@@ -440,10 +388,7 @@ function EditForm({ profile }) {
         <div className="grid items-start gap-5 lg:grid-cols-3">
           {/* Peran */}
           <Card title="Peran Utama Tim" icon="edit-5.svg">
-            <p className="mb-4 text-sm leading-5 text-gray-500">
-              Pilih arketipe kompetisi Anda untuk memaksimalkan
-              kecocokan algoritma Podia Match.
-            </p>
+            <p className="mb-4 text-sm leading-5 text-gray-500">Pilih arketipe kompetisi Anda untuk memaksimalkan kecocokan algoritma Podia Match.</p>
 
             <fieldset className="space-y-3">
               <legend className="sr-only">Peran utama tim</legend>
@@ -458,24 +403,12 @@ function EditForm({ profile }) {
                       : "border-gray-200")
                   }
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100">
-                    {emoji}
-                  </span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100">{emoji}</span>
                   <span className="flex-1">
-                    <span className="block text-xs font-semibold">
-                      {name}
-                    </span>
-                    <span className="mt-1 block text-[10px] text-gray-500">
-                      {description}
-                    </span>
+                    <span className="block text-xs font-semibold">{name}</span>
+                    <span className="mt-1 block text-[10px] text-gray-500">{description}</span>
                   </span>
-                  <input
-                    type="radio"
-                    name="role"
-                    checked={draft.role === name}
-                    onChange={() => update("role", name)}
-                    className="h-4 w-4 accent-[#D89201]"
-                  />
+                  <input type="radio" name="role" checked={draft.role === name} onChange={() => update("role", name)} className="h-4 w-4 accent-[#D89201]" />
                 </label>
               ))}
             </fieldset>
@@ -486,22 +419,13 @@ function EditForm({ profile }) {
             title="Kelola Skill Tags"
             icon="edit-7.svg"
             trailing={
-              <span className="rounded-full bg-gray-100 px-2 py-1 text-[10px]">
-                {draft.skills.length} Keahlian Terpilih
-              </span>
+              <span className="rounded-full bg-gray-100 px-2 py-1 text-[10px]">{draft.skills.length} Keahlian Terpilih</span>
             }
           >
-            <p className="text-sm leading-5 text-gray-500">
-              Keahlian teknis & alat untuk disandingkan dengan kriteria tim.
-            </p>
+            <p className="text-sm leading-5 text-gray-500">Keahlian teknis & alat untuk disandingkan dengan kriteria tim.</p>
 
             <div className="my-4 flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-100 p-3">
-              <button
-                type="button"
-                onClick={addSkill}
-                aria-label="Tambahkan keahlian"
-                className="cursor-pointer p-1"
-              >
+              <button type="button" onClick={addSkill} aria-label="Tambahkan keahlian" className="cursor-pointer p-1">
                 <Icon file="edit-8.svg" />
               </button>
               <input
@@ -522,10 +446,7 @@ function EditForm({ profile }) {
 
             <div className="flex flex-wrap gap-2">
               {draft.skills.map((item) => (
-                <span
-                  key={item}
-                  className="inline-flex items-center rounded-full border border-black/10 bg-[#FEDC8A] pl-3 text-[11px] font-semibold"
-                >
+                <span key={item} className="inline-flex items-center rounded-full border border-black/10 bg-[#FEDC8A] pl-3 text-[11px] font-semibold">
                   {item}
                   <button
                     type="button"
@@ -547,10 +468,7 @@ function EditForm({ profile }) {
 
           {/* Portofolio */}
           <Card title="Tautan Portofolio Validasi" icon="edit-9.svg">
-            <p className="mb-4 text-sm leading-5 text-gray-500">
-              Tautan diverifikasi otomatis oleh sistem AI Podia untuk
-              memastikan keaslian repositori karya mahasiswa.
-            </p>
+            <p className="mb-4 text-sm leading-5 text-gray-500">Tautan diverifikasi otomatis oleh sistem AI Podia untuk memastikan keaslian repositori karya mahasiswa.</p>
 
             <div className="space-y-3">
               {[
@@ -558,10 +476,7 @@ function EditForm({ profile }) {
                 ["BEHANCE PORTFOLIO", "edit-12.svg", "bg-[#053EFF]"],
                 ["LINKEDIN PROFILE", "edit-13.svg", "bg-[#0A66C2]"],
               ].map(([label, icon, color], index) => (
-                <div
-                  key={label}
-                  className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-100 p-3"
-                >
+                <div key={label} className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-100 p-3">
                   <span
                     className={
                       "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg " +
@@ -572,9 +487,7 @@ function EditForm({ profile }) {
                   </span>
 
                   <label className="min-w-0 flex-1">
-                    <span className="block text-[9px] text-gray-500">
-                      {label}
-                    </span>
+                    <span className="block text-[9px] text-gray-500">{label}</span>
                     <input
                       type="url"
                       required
@@ -608,10 +521,7 @@ function EditForm({ profile }) {
         </div>
 
         {/* Statistik */}
-        <Card
-          title="Statistik & Bobot Profil"
-          trailing={<span className="h-2 w-2 rounded-full bg-[#D89201]" />}
-        >
+        <Card title="Statistik & Bobot Profil" trailing={<span className="h-2 w-2 rounded-full bg-[#D89201]" />}>
           <div className="space-y-4 border-t border-gray-200 pt-4">
             {[
               ["edit-14.svg", "95%", "Kelengkapan Profil", "", "bg-[#F0E0BA]"],
@@ -619,10 +529,7 @@ function EditForm({ profile }) {
               ["edit-17.svg", "4.9★", "Skor Rapor Kolaborasi", "Tier 1", "bg-[#FFF3C4]"],
               ["edit-18.svg", "120", "Poin TAK / Portofolio", "Lolos Syarat", "bg-[#E9E5FF]"],
             ].map(([icon, value, label, note, color], index) => (
-              <div
-                key={label}
-                className="flex items-center gap-4 rounded-xl border border-gray-200 bg-gray-100 p-4"
-              >
+              <div key={label} className="flex items-center gap-4 rounded-xl border border-gray-200 bg-gray-100 p-4">
                 <span
                   className={
                     "flex h-12 w-12 shrink-0 items-center justify-center rounded-full " +
@@ -635,30 +542,17 @@ function EditForm({ profile }) {
                   <p className="text-2xl font-bold">{value}</p>
                   <p className="text-xs text-gray-500">{label}</p>
                 </div>
-                <span className="text-xs font-semibold text-[#8B5B00]">
-                  {index === 0 ? <Icon file="edit-15.svg" /> : note}
-                </span>
+                <span className="text-xs font-semibold text-[#8B5B00]">{index === 0 ? <Icon file="edit-15.svg" /> : note}</span>
               </div>
             ))}
           </div>
 
           <div className="mt-6">
             <div className="mb-2 flex justify-between gap-2 text-[11px]">
-              <span className="text-gray-500">
-                Status Matchmaking Readiness
-              </span>
-              <span className="font-semibold text-[#8B5B00]">
-                Sangat Siap
-              </span>
+              <span className="text-gray-500">Status Matchmaking Readiness</span>
+              <span className="font-semibold text-[#8B5B00]">Sangat Siap</span>
             </div>
-            <div
-              role="progressbar"
-              aria-label="Kesiapan matchmaking"
-              aria-valuenow={95}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="h-2 rounded-full bg-gray-100"
-            >
+            <div role="progressbar" aria-label="Kesiapan matchmaking" aria-valuenow={95} aria-valuemin={0} aria-valuemax={100} className="h-2 rounded-full bg-gray-100">
               <div className="h-full w-[95%] rounded-full bg-[#D89201]" />
             </div>
           </div>
