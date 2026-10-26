@@ -23,7 +23,7 @@ import {
   metricsData,
   timelineData,
   mockCandidates,
-} from "./competitionDetail";
+} from "../../../data/competitionDetail";
 import { TeamDetailSection } from "@/components/detail-team";
 
 // ============================================================
