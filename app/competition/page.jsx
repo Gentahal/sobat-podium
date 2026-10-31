@@ -62,8 +62,7 @@ export default function CompetitionPage() {
   return (
     <div className="min-h-screen w-full max-w-full bg-white text-[#0C0C20] font-sans">
       <Navbar
-        active="lomba"
-        onNavigate={(href) => (window.location.href = href)}
+        active="competition"
         inboxCount={3}
       />
 
