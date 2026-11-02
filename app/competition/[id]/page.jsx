@@ -368,7 +368,7 @@ function CompetitionDetailContent({ params }) {
 
   return (
     <div className="min-h-screen w-full max-w-full bg-[#FAFAFA] font-sans pb-16">
-      <main className="w-full max-w-full px-4 md:px-8 lg:px-12 py-8">
+      <main className="w-full max-w-7xl mx-auto px-4 md:px-8 lg:px-12 py-8">
         {/* Top Breadcrumb & Alerts */}
         <DetailBreadcrumb title={competition?.title || "DETAIL & CARI TIM"} />
 
