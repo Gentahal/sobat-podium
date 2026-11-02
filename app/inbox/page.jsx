@@ -10,12 +10,12 @@ export default function InboxPage() {
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-[#0C0C20] flex flex-col justify-between selection:bg-[#FEDC8A]">
-      
+
       {/* TOP NAVBAR */}
       <Navbar active="inbox" inboxCount={3} />
 
-      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
-        
+      <main className="w-full max-w-7xl mx-auto px-4 md:px-8 lg:px-12 py-4">
+
         {/* Breadcrumb */}
         <div className="mb-6">
           <div className="flex items-center gap-1 text-xs font-bold text-[#D89201] tracking-wider uppercase mb-1">
@@ -26,10 +26,10 @@ export default function InboxPage() {
 
         {/* MAIN BENTO GRID LAYOUT */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
+
           {/* LEFT COLUMN (Col 1-8) */}
           <div className="lg:col-span-8 space-y-5">
-            
+
             {/* Hero Banner Card*/}
             <section className="bg-[#0C0C20] rounded-[28px] p-6 sm:p-8 text-white relative overflow-hidden shadow-sm flex flex-col justify-between">
               {/* Efek Glow */}
@@ -58,7 +58,7 @@ export default function InboxPage() {
                     <div className="text-[11px] text-gray-400">Aktifkan agar profil kamu dapat ditemukan rekan lain</div>
                   </div>
                 </div>
-                <button 
+                <button
                   onClick={() => setIsAvailable(!isAvailable)}
                   className={`w-11 h-6 rounded-full transition-colors relative flex items-center cursor-pointer ${isAvailable ? 'bg-[#10B981]' : 'bg-white/20 hover:bg-white/30'}`}
                 >
@@ -70,13 +70,13 @@ export default function InboxPage() {
             {/* Tabs Navigation */}
             <div className="bg-white rounded-[24px] p-2 flex flex-wrap items-center justify-between shadow-sm border border-gray-100">
               <div className="flex gap-2">
-                <button 
+                <button
                   onClick={() => setActiveTab('masuk')}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer ${activeTab === 'masuk' ? 'bg-[#0C0C20] text-white font-bold shadow-xs' : 'text-gray-600 font-semibold hover:bg-gray-50'}`}
                 >
                   <IconInbox className="w-4 h-4" /> Undangan Masuk (3)
                 </button>
-                <button 
+                <button
                   onClick={() => setActiveTab('terkirim')}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer ${activeTab === 'terkirim' ? 'bg-[#0C0C20] text-white font-bold shadow-xs' : 'text-gray-600 font-semibold hover:bg-gray-50'}`}
                 >
@@ -93,7 +93,7 @@ export default function InboxPage() {
 
             {/* Invitation Cards */}
             <div className="flex flex-col gap-4">
-              
+
               {/* Card 1 */}
               <div className="bg-white rounded-[24px] p-5 sm:p-6 border-l-[5px] border-l-red-500 border border-gray-100 shadow-sm relative hover:border-gray-200 transition-all">
                 <div className="flex items-start justify-between mb-4">
@@ -193,7 +193,7 @@ export default function InboxPage() {
               {/* Card 3: Accepted State */}
               <div className="bg-white rounded-[24px] border border-emerald-100 shadow-sm relative overflow-hidden mt-2">
                 <div className="h-1.5 w-full bg-[#10B981]"></div>
-                
+
                 <div className="p-5 sm:p-6">
                   <div className="flex items-center justify-between mb-5 border-b border-gray-100 pb-4">
                     <div className="bg-emerald-50 text-emerald-600 border border-emerald-200 text-[10px] font-extrabold px-3 py-1.5 rounded-full flex items-center gap-1.5 uppercase tracking-wider">
@@ -201,7 +201,7 @@ export default function InboxPage() {
                     </div>
                     <div className="text-[10px] sm:text-[11px] text-gray-400 font-medium">Dikonfirmasi 24 Okt, 14:20 WIB</div>
                   </div>
-                  
+
                   <div className="flex items-center justify-between mb-5">
                     <div className="flex items-center gap-3">
                       <img src="https://i.pravatar.cc/100?img=9" alt="Nabila" className="w-10 h-10 rounded-full border border-gray-200 object-cover" />
@@ -236,7 +236,7 @@ export default function InboxPage() {
 
           {/* RIGHT COLUMN (Col 9-12 Sidebar) */}
           <div className="lg:col-span-4 space-y-6">
-            
+
             {/* Metrics Widget */}
             <aside className="bg-white rounded-[28px] p-6 border border-gray-100 shadow-sm space-y-5">
               <div className="flex items-center justify-between pb-1">
@@ -245,7 +245,7 @@ export default function InboxPage() {
                   <h3 className="font-bold text-xs text-[#0C0C20]">Metrik Kolaborasi</h3>
                 </div>
               </div>
-              
+
               <div className="grid grid-cols-2 gap-3 mb-5">
                 <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
                   <div className="flex justify-between items-start mb-2">
@@ -255,7 +255,7 @@ export default function InboxPage() {
                   <div className="text-2xl font-black text-[#0C0C20] mb-0.5 tracking-tight">3</div>
                   <div className="text-[10px] font-semibold text-gray-500">Undangan Masuk</div>
                 </div>
-                
+
                 <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
                   <div className="flex justify-between items-start mb-2">
                     <div className="text-gray-500 bg-white border border-gray-200 shadow-2xs p-1.5 rounded-lg"><IconSend className="w-3.5 h-3.5" /></div>
@@ -264,7 +264,7 @@ export default function InboxPage() {
                   <div className="text-2xl font-black text-[#0C0C20] mb-0.5 tracking-tight">2</div>
                   <div className="text-[10px] font-semibold text-gray-500">Undangan Keluar</div>
                 </div>
-                
+
                 <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
                   <div className="flex justify-between items-start mb-2">
                     <div className="text-[#10B981] bg-emerald-50 border border-emerald-100 shadow-2xs p-1.5 rounded-lg"><IconUsers className="w-3.5 h-3.5" /></div>
@@ -273,7 +273,7 @@ export default function InboxPage() {
                   <div className="text-2xl font-black text-[#0C0C20] mb-0.5 tracking-tight">1</div>
                   <div className="text-[10px] font-semibold text-gray-500">Proyek Berjalan</div>
                 </div>
-                
+
                 <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
                   <div className="flex justify-between items-start mb-2">
                     <div className="text-[#D89201] bg-[#FEDC8A] border border-amber-200 shadow-2xs p-1.5 rounded-lg"><IconStar className="w-3.5 h-3.5 fill-[#D89201]" /></div>

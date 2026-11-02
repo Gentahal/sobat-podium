@@ -45,7 +45,7 @@ function Card({ title, children }) {
 export default function EditProfilePage() {
   return (
     <div className="flex min-h-screen flex-col bg-[#F8F9FA] text-[#0C0C20]">
-      <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="w-full max-w-7xl mx-auto px-4 md:px-8 lg:px-12 py-4">
         <nav
           aria-label="Breadcrumb"
           className="mb-8 flex flex-wrap gap-3 text-sm font-semibold"

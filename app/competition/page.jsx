@@ -66,7 +66,7 @@ export default function CompetitionPage() {
         inboxCount={3}
       />
 
-      <main className="w-full max-w-full px-4 md:px-8 lg:px-12 py-4">
+      <main className="w-full max-w-7xl mx-auto px-4 md:px-8 lg:px-12 py-4">
         <Breadcrumb label="Lomba" />
 
         {/* Quick Filter Chips */}

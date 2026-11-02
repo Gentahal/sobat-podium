@@ -18,6 +18,16 @@ export default function Navbar({
 }) {
   const pathname = usePathname();
 
+  // Check state aktif untuk button 'Buat Tim'
+  const isBuatTimActive = active
+    ? active === "buat-tim"
+    : pathname === "/buat-tim" || pathname?.startsWith("/buat-tim/");
+
+  // Check state aktif untuk button profile
+  const isProfileActive = active
+    ? active === "profil"
+    : pathname === "/profil" || pathname?.startsWith("/profil/");
+
   return (
     <header className="sticky top-0 z-50 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
       <nav className="w-full flex items-center justify-between bg-white shadow-sm border border-[#E5E7EB] rounded-full px-6 py-3">
@@ -63,16 +73,42 @@ export default function Navbar({
         <div className="flex items-center gap-3">
           <Link
             href="/buat-tim"
-            className="bg-[#0C0C20] hover:bg-[#D89201] text-white text-xs font-semibold px-4 py-2 rounded-full transition-colors whitespace-nowrap hidden sm:block"
+            onClick={
+              onNavigate
+                ? (e) => {
+                    e.preventDefault();
+                    onNavigate("/buat-tim");
+                  }
+                : undefined
+            }
+            className={`${
+              isBuatTimActive
+                ? "bg-[#D89201]"
+                : "bg-[#0C0C20] hover:bg-[#D89201]"
+            } text-white text-xs font-semibold px-4 py-2 rounded-full transition-colors whitespace-nowrap hidden sm:block`}
           >
             Buat Tim
           </Link>
           <Link
             href="/profil"
             aria-label="Buka profil saya"
+            onClick={
+              onNavigate
+                ? (e) => {
+                    e.preventDefault();
+                    onNavigate("/profil");
+                  }
+                : undefined
+            }
             className="relative shrink-0 rounded-full transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D89201]"
           >
-            <div className="w-8 h-8 rounded-full bg-[#FEDC8A] border-2 border-[#E5E7EB] overflow-hidden">
+            <div
+              className={`w-8 h-8 rounded-full bg-[#FEDC8A] border-2 transition-colors overflow-hidden ${
+                isProfileActive
+                  ? "border-[#D89201] ring-2 ring-[#D89201]/30"
+                  : "border-[#E5E7EB] hover:border-[#D89201]"
+              }`}
+            >
               <Image
                 src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
                 alt="Profile"

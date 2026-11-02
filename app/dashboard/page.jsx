@@ -41,7 +41,7 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-[#F8F9FA] text-[#0C0C20] flex flex-col justify-between">
       <Navbar active="dashboard" inboxCount={invitationStatus === "pending" ? 3 : 2} />
 
-      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+      <main className="w-full max-w-7xl mx-auto px-4 md:px-8 lg:px-12 py-4">
         <div className="mb-6">
           <div className="flex items-center gap-1 text-xs font-bold text-[#D89201] tracking-wider uppercase mb-1">
             <span>DASHBOARD</span>
