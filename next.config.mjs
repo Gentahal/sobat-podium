@@ -3,12 +3,30 @@ const nextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
+    dangerouslyAllowSVG: true,
     remotePatterns: [
       {
         protocol: "https",
         hostname: "images.unsplash.com",
       },
+      {
+        protocol: "https",
+        hostname: "api.dicebear.com",
+      },
+      {
+        protocol: "https",
+        hostname: "i.pravatar.cc",
+      },
     ],
+  },
+  async rewrites() {
+    const backendUrl = process.env.BACKEND_URL || "http://localhost:3001";
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${backendUrl}/api/:path*`,
+      },
+    ];
   },
   turbopack: {
     rules: {

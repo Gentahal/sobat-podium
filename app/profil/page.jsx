@@ -1,9 +1,13 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
+import { getCurrentUserId, profilApi, reviewsApi } from "@/lib/api";
 
 const ASSET = "/assets/sobatpodium/";
 
-const skills = [
+const defaultSkills = [
   "UI/UX Design",
   "Figma Auto-Layout",
   "Design System",
@@ -13,28 +17,15 @@ const skills = [
   "Usability Testing",
 ];
 
-const reputation = [
-  ["★", "4.9 / 5.0", "Bebas Free-Rider Certified"],
-  ["🏆", "8 Lomba", "Selesai & Naik Podium"],
-  ["🏅", "120+ Poin", "Akumulasi TAK / SKPI Kampus"],
-  ["◷", "98%", "Tingkat Komitmen & On-Time"],
-];
-
-const portfolios = [
-  ["Bē", "Behance Case Studies", "https://behance.net/daniartha"],
-  ["</>", "GitHub Repository", "https://github.com/daniartha"],
-  ["in", "LinkedIn Profil Resmi", "https://linkedin.com/in/daniartha"],
-  ["◉", "Dribbble Shots", "https://dribbble.com/daniartha"],
-];
-
-const competitions = [
+const defaultCompetitions = [
   ["🥇", "Juara 1 UX Challenge GEMASTIK XVI", "2023", "Puspresnas", "NusantaraTech"],
   ["🥈", "Juara 2 Business Case Competition ITB", "2024", "SBM ITB", "Equinox Consulting"],
   ["🏅", "Finalis Hackathon Compfest 16", "2024", "Universitas Indonesia", "CodePodium"],
 ];
 
-const reviews = [
+const defaultReviews = [
   {
+    id: 1,
     name: "Sarah Nabila",
     role: "Hustler • The 15th National Case ITB",
     rating: "5.0",
@@ -42,6 +33,7 @@ const reviews = [
     tags: ["Tepat Waktu", "Kualitas Tinggi"],
   },
   {
+    id: 2,
     name: "Farhan Rizky",
     role: "Hacker • Compfest 16",
     rating: "4.9",
@@ -52,7 +44,9 @@ const reviews = [
 
 function Card({ title, children, className = "" }) {
   return (
-    <section className={`rounded-3xl border border-gray-200 bg-white p-6 shadow-sm ${className}`}>
+    <section
+      className={`rounded-3xl border border-gray-200 bg-white p-6 shadow-sm ${className}`}
+    >
       <h2 className="mb-5 text-lg font-semibold">{title}</h2>
       {children}
     </section>
@@ -60,11 +54,141 @@ function Card({ title, children, className = "" }) {
 }
 
 export default function ProfilePage() {
+  const [profile, setProfile] = useState({
+    id: 1,
+    name: "Daniartha Wiku",
+    nim: "103022400119",
+    faculty: "Fakultas Industri Kreatif (FIK)",
+    major: "Desain Komunikasi Visual (DKV)",
+    roleTitle: "Hipster (Lead UI/UX)",
+    bio: "Fokus pada Product Interface, Design System skalabel, dan riset pengguna berbasis empati. Berpengalaman 3x hackathon nasional tanpa pernah mangkir saat deadline sprint.",
+    avatarUrl: `${ASSET}profile-3.png`,
+    openToCollaborate: true,
+    reputationScore: 4.9,
+    completedCompetitionsCount: 8,
+    skills: defaultSkills,
+    portfolioLinks: {
+      behance: "https://behance.net/daniartha",
+      github: "https://github.com/daniartha",
+      linkedin: "https://linkedin.com/in/daniartha",
+      website: "https://dribbble.com/daniartha",
+    },
+    activeCollaborations: [],
+  });
+
+  const [reviews, setReviews] = useState(defaultReviews);
+
+  useEffect(() => {
+    const params =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search)
+        : null;
+    const queryId = Number(params?.get("id"));
+    const targetUserId =
+      Number.isFinite(queryId) && queryId > 0 ? queryId : getCurrentUserId();
+
+    profilApi
+      .getProfile(targetUserId)
+      .then((data) => {
+        if (!data) return;
+        setProfile((prev) => ({
+          ...prev,
+          id: data.id ?? prev.id,
+          name: data.name || prev.name,
+          nim: data.nim || prev.nim,
+          faculty: data.faculty || prev.faculty,
+          major: data.major || prev.major,
+          roleTitle: data.roleTitle || prev.roleTitle,
+          bio: data.bio || prev.bio,
+          avatarUrl: data.avatarUrl || prev.avatarUrl,
+          openToCollaborate: Boolean(data.openToCollaborate ?? true),
+          reputationScore: Number(data.reputationScore || prev.reputationScore),
+          completedCompetitionsCount:
+            data.completedCompetitionsCount ?? prev.completedCompetitionsCount,
+          skills:
+            Array.isArray(data.skills) && data.skills.length > 0
+              ? data.skills
+              : prev.skills,
+          portfolioLinks:
+            data.portfolioLinks && Object.keys(data.portfolioLinks).length > 0
+              ? { ...prev.portfolioLinks, ...data.portfolioLinks }
+              : prev.portfolioLinks,
+          activeCollaborations: Array.isArray(data.activeCollaborations)
+            ? data.activeCollaborations
+            : [],
+        }));
+
+        if (Array.isArray(data.peerReviews) && data.peerReviews.length > 0) {
+          setReviews(
+            data.peerReviews.map((r) => ({
+              id: r.id,
+              name: r.reviewerName || "Rekan Kolaborasi",
+              role: `${r.roleInTeam || "Kolaborator"} • ${
+                r.competitionTitle || "Kompetisi Nasional"
+              }`,
+              rating: Number(r.rating || 5).toFixed(1),
+              text: r.comment,
+              tags: ["Terverifikasi Rapor", "Anti Free-Rider"],
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+
+    reviewsApi
+      .getByUser(targetUserId)
+      .then((res) => {
+        if (Array.isArray(res?.reviews) && res.reviews.length > 0) {
+          setReviews(
+            res.reviews.map((r) => ({
+              id: r.id,
+              name: r.reviewer?.name || "Rekan Tim",
+              role: `${r.roleInTeam || "Anggota Tim"} • ${
+                r.competition?.title || "Kompetisi Nasional"
+              }`,
+              rating: Number(r.rating || 5).toFixed(1),
+              text: r.comment,
+              tags: ["Terverifikasi Rapor", "Bebas Free-Rider"],
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const reputation = [
+    ["★", `${Number(profile.reputationScore).toFixed(1)} / 5.0`, "Bebas Free-Rider Certified"],
+    ["🏆", `${profile.completedCompetitionsCount} Lomba`, "Selesai & Naik Podium"],
+    ["🏅", "120+ Poin", "Akumulasi TAK / SKPI Kampus"],
+    ["◷", "98%", "Tingkat Komitmen & On-Time"],
+  ];
+
+  const portfolios = [
+    ["Bē", "Behance Case Studies", profile.portfolioLinks?.behance || "https://behance.net/daniartha"],
+    ["</>", "GitHub Repository", profile.portfolioLinks?.github || "https://github.com/daniartha"],
+    ["in", "LinkedIn Profil Resmi", profile.portfolioLinks?.linkedin || "https://linkedin.com/in/daniartha"],
+    ["◉", "Website / Dribbble", profile.portfolioLinks?.website || "https://dribbble.com/daniartha"],
+  ].filter(([, , url]) => Boolean(url));
+
+  const dynamicCompetitions =
+    profile.activeCollaborations?.length > 0
+      ? [
+          ...profile.activeCollaborations.map((collab) => [
+            "🚀",
+            collab.competitionTitle,
+            "Aktif",
+            collab.competitionCategory || "Kompetisi Nasional",
+            collab.role || "Tim Kolaborasi",
+          ]),
+          ...defaultCompetitions,
+        ]
+      : defaultCompetitions;
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F8F9FA] text-[#0C0C20]">
       <Navbar active="profil" />
 
-      <main className="w-full max-w-7xl mx-auto px-4 md:px-8 lg:px-12 py-4">
+      <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <p className="mb-6 text-sm font-semibold text-[#D89201]">
           PROFIL KAMU ›
         </p>
@@ -76,34 +200,36 @@ export default function ProfilePage() {
               <span className="rounded-full bg-white/15 px-3 py-1 text-[#FEDC8A]">
                 VERIFIED
               </span>
-              NIM: 103022400119 • S1 Rekayasa Perangkat Lunak
+              NIM: {profile.nim} • {profile.major || profile.faculty}
             </div>
 
             <div className="flex items-center gap-4">
               <div className="relative shrink-0">
                 <img
-                  src={`${ASSET}profile-3.png`}
-                  alt="Daniartha Wiku"
-                  className="h-20 w-20 rounded-xl object-cover"
+                  src={profile.avatarUrl}
+                  alt={profile.name}
+                  className="h-20 w-20 rounded-xl object-cover bg-white/10"
                 />
-                <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-4 border-[#2E2E44] bg-emerald-500" />
+                <span
+                  className={`absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-4 border-[#2E2E44] ${
+                    profile.openToCollaborate ? "bg-emerald-500" : "bg-gray-400"
+                  }`}
+                />
               </div>
 
               <div>
-                <h1 className="text-2xl font-bold">Daniartha Wiku</h1>
+                <h1 className="text-2xl font-bold">{profile.name}</h1>
                 <p className="mt-2 inline-block rounded-full bg-[#D89201]/20 px-3 py-1 text-xs text-[#FEDC8A]">
-                  Hipster (Lead UI/UX)
+                  {profile.roleTitle}
                 </p>
                 <p className="mt-2 text-xs text-gray-300">
-                  Desain Komunikasi Visual (DKV) • Semester 5
+                  {profile.major} • {profile.faculty}
                 </p>
               </div>
             </div>
 
             <p className="my-6 text-sm leading-6 text-gray-300">
-              Fokus pada Product Interface, Design System skalabel, dan riset
-              pengguna berbasis empati. Berpengalaman 3x hackathon nasional
-              tanpa pernah mangkir saat deadline sprint.
+              {profile.bio}
             </p>
 
             <Link
@@ -126,8 +252,11 @@ export default function ProfilePage() {
             </p>
 
             <div className="my-6 flex flex-wrap gap-2">
-              {skills.map((skill) => (
-                <span key={skill} className="rounded-full bg-[#FFDF94] px-3 py-2 text-xs font-medium">
+              {profile.skills.map((skill) => (
+                <span
+                  key={skill}
+                  className="rounded-full bg-[#FFDF94] px-3 py-2 text-xs font-medium"
+                >
                   {skill}
                 </span>
               ))}
@@ -135,8 +264,12 @@ export default function ProfilePage() {
 
             <div className="border-t border-gray-200 pt-4">
               <div className="mb-2 flex justify-between gap-2 text-[11px]">
-                <span className="text-gray-500">Kesiapan Slicing / Tech-Handoff</span>
-                <span className="font-semibold text-[#8B5B00]">Tinggi (88%)</span>
+                <span className="text-gray-500">
+                  Kesiapan Slicing / Tech-Handoff
+                </span>
+                <span className="font-semibold text-[#8B5B00]">
+                  Tinggi (88%)
+                </span>
               </div>
               <div className="h-2 rounded-full bg-gray-100">
                 <div className="h-full w-[88%] rounded-full bg-[#D89201]" />
@@ -145,16 +278,24 @@ export default function ProfilePage() {
           </Card>
 
           {/* Reputasi */}
-          <Card title="Rapor Reputasi" className="xl:col-span-3 xl:col-start-10 xl:row-span-2 xl:row-start-1">
+          <Card
+            title="Rapor Reputasi"
+            className="xl:col-span-3 xl:col-start-10 xl:row-span-2 xl:row-start-1"
+          >
             <div className="space-y-4">
               {reputation.map(([icon, value, label]) => (
-                <div key={label} className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-[#F7F8FA] p-4">
+                <div
+                  key={label}
+                  className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-[#F7F8FA] p-4"
+                >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xl text-[#D89201]">
                     {icon}
                   </span>
                   <div>
                     <p className="text-xl font-bold">{value}</p>
-                    <p className="mt-1 text-[10px] leading-4 text-gray-500">{label}</p>
+                    <p className="mt-1 text-[10px] leading-4 text-gray-500">
+                      {label}
+                    </p>
                   </div>
                 </div>
               ))}
@@ -187,7 +328,7 @@ export default function ProfilePage() {
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold">{title}</p>
                     <p className="break-all text-[10px] text-gray-500">
-                      {url.replace("https://", "")}
+                      {String(url).replace(/^https?:\/\//, "")}
                     </p>
                   </div>
                   <span className="text-emerald-500">✓</span>
@@ -199,11 +340,16 @@ export default function ProfilePage() {
           {/* Riwayat kompetisi */}
           <Card title="Riwayat Podium & Kompetisi" className="xl:col-span-5">
             <div className="space-y-3">
-              {competitions.map(([medal, title, year, organizer, team]) => (
-                <article key={title} className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
+              {dynamicCompetitions.map(([medal, title, year, organizer, team]) => (
+                <article
+                  key={`${title}-${year}`}
+                  className="rounded-2xl border border-gray-200 bg-gray-50 p-4"
+                >
                   <div className="flex items-start gap-2">
                     <span>{medal}</span>
-                    <h3 className="flex-1 text-xs font-semibold leading-5">{title}</h3>
+                    <h3 className="flex-1 text-xs font-semibold leading-5">
+                      {title}
+                    </h3>
                     <span className="text-[10px] text-gray-500">{year}</span>
                   </div>
                   <p className="my-2 text-xs text-gray-500">{organizer}</p>
@@ -216,14 +362,20 @@ export default function ProfilePage() {
           </Card>
 
           {/* Ulasan rekan tim */}
-          <Card title="Rapor Kolaborasi (Peer Review) — Anti Free-Rider" className="md:col-span-2 xl:col-span-12">
+          <Card
+            title="Rapor Kolaborasi (Peer Review) — Anti Free-Rider"
+            className="md:col-span-2 xl:col-span-12"
+          >
             <p className="mb-5 text-sm text-gray-500">
               Ulasan rekan satu tim setelah kompetisi selesai.
             </p>
 
             <div className="grid gap-5 md:grid-cols-2">
               {reviews.map((review) => (
-                <article key={review.name} className="rounded-2xl border border-gray-200 bg-gray-50 p-5">
+                <article
+                  key={review.id || review.name}
+                  className="rounded-2xl border border-gray-200 bg-gray-50 p-5"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-bold">{review.name}</h3>
@@ -238,7 +390,10 @@ export default function ProfilePage() {
 
                   <div className="flex flex-wrap gap-2">
                     {review.tags.map((tag) => (
-                      <span key={tag} className="rounded-full bg-emerald-100 px-3 py-1 text-xs text-emerald-700">
+                      <span
+                        key={tag}
+                        className="rounded-full bg-emerald-100 px-3 py-1 text-xs text-emerald-700"
+                      >
                         {tag}
                       </span>
                     ))}

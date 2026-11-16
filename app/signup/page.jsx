@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   SobatPodiumLogo,
@@ -9,8 +10,10 @@ import {
   BehanceIcon,
   LinkedInIcon,
 } from "@/components/icons/AuthIcons";
+import { authApi, profilApi } from "@/lib/api";
 
 export default function RegisterPage() {
+  const router = useRouter();
   // Form State
   const [fullName, setFullName] = useState("Daniartha Wikus Nugroho");
   const [email, setEmail] = useState("daniarthawikus@student.telkomuniversity.ac.id");
@@ -20,6 +23,8 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("rahasia12");
   const [showPassword, setShowPassword] = useState(false);
   const [openToCollab, setOpenToCollab] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   // Selected Skills State (Max 5)
   const [selectedSkills, setSelectedSkills] = useState([
@@ -58,14 +63,54 @@ export default function RegisterPage() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (password.length < 8) {
-      alert("Kata sandi minimal 8 karakter dan kombinasi huruf serta angka.");
+    if (password.length < 6) {
+      setErrorMessage("Kata sandi minimal 6 karakter.");
       return;
     }
-    // Slicing UI: Arahkan ke dashboard
-    window.location.href = "/dashboard";
+
+    const roleMap = {
+      hipster: "Hipster / UI/UX Designer",
+      hacker: "Hacker / Fullstack Engineer",
+      hustler: "Hustler / Business & Pitch Strategist",
+    };
+
+    setErrorMessage("");
+    setIsSubmitting(true);
+
+    try {
+      const res = await authApi.signup({
+        name: fullName.trim(),
+        email: email.trim(),
+        password,
+        faculty,
+        major: major.trim(),
+        roleTitle: roleMap[role] || "Hipster / UI/UX Designer",
+        skills: selectedSkills,
+      });
+
+      const createdUserId = res?.user?.id;
+      if (createdUserId) {
+        const portfolioLinks = {};
+        if (githubUrl.trim()) portfolioLinks.github = githubUrl.trim();
+        if (behanceUrl.trim()) portfolioLinks.behance = behanceUrl.trim();
+        if (linkedinUrl.trim()) portfolioLinks.linkedin = linkedinUrl.trim();
+
+        if (Object.keys(portfolioLinks).length > 0) {
+          await profilApi.updatePortfolio(createdUserId, portfolioLinks).catch(() => {});
+        }
+        if (!openToCollab) {
+          await profilApi.toggleAvailability(createdUserId, false).catch(() => {});
+        }
+      }
+
+      router.push("/dashboard");
+    } catch (err) {
+      setErrorMessage(err?.message || "Gagal mendaftarkan akun baru.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -322,6 +367,13 @@ export default function RegisterPage() {
             <p className="text-xs sm:text-sm text-gray-500 mt-1 mb-6">
               Daftarkan diri, tunjukkan keahlian, dan temukan tim lintas fakultas untuk kompetisi mendatang.
             </p>
+
+            {errorMessage && (
+              <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs flex items-center gap-2">
+                <span>⚠️</span>
+                <span>{errorMessage}</span>
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Row 1: Nama Lengkap & Email Kampus */}
@@ -675,9 +727,14 @@ export default function RegisterPage() {
               {/* Submit CTA */}
               <button
                 type="submit"
-                className="w-full bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold py-3.5 px-4 rounded-xl text-sm transition-all shadow-sm hover:shadow flex items-center justify-center gap-2 mt-4 cursor-pointer"
+                disabled={isSubmitting}
+                className="w-full bg-[#D89201] hover:bg-[#FEC008] disabled:opacity-60 text-[#0C0C20] font-bold py-3.5 px-4 rounded-xl text-sm transition-all shadow-sm hover:shadow flex items-center justify-center gap-2 mt-4 cursor-pointer"
               >
-                <span>Buat Akun &amp; Mulai Kolaborasi</span>
+                <span>
+                  {isSubmitting
+                    ? "Mendaftarkan Akun..."
+                    : "Buat Akun & Mulai Kolaborasi"}
+                </span>
                 <span>🚀</span>
               </button>
 

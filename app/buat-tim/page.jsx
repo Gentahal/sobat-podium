@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, CheckCircle2 } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
@@ -11,9 +11,46 @@ import {
   CandidateRecommendations,
   CurationMetricsSection,
 } from "@/components/buat-tim";
+import {
+  getCurrentUserId,
+  invitationsApi,
+  matchmakingApi,
+} from "@/lib/api";
+
+const DEFAULT_CANDIDATES = [
+  {
+    id: 3,
+    name: "Farhan Rizky",
+    avatar:
+      "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=120&auto=format&fit=crop&q=80",
+    major: "Teknik Elektro",
+    role: "Hacker",
+    ratingText: "4.9 (8 Lomba Selesai)",
+    metricText: "Tingkat Komitmen 99%",
+    metricType: "commitment",
+  },
+  {
+    id: 2,
+    name: "Sarah Nabila",
+    avatar:
+      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80",
+    major: "Manajemen",
+    role: "Hustler",
+    ratingText: "4.9 (Juara 2 Business Plan)",
+    metricText: "Respon < 15 Mnt",
+    metricType: "response",
+  },
+];
 
 export default function BuatTimPage() {
   const [toastMessage, setToastMessage] = useState(null);
+  const [candidates, setCandidates] = useState(DEFAULT_CANDIDATES);
+  const [activeCompetitionId, setActiveCompetitionId] = useState(1);
+  const [formSpec, setFormSpec] = useState({
+    teamName: "Tim UX Nusantara",
+    competition: "GEMASTIK XVII: Divisi UX Design (Puspresnas)",
+    roles: { hacker: true, hustler: true },
+  });
 
   const showToast = (message) => {
     setToastMessage(message);
@@ -22,12 +59,73 @@ export default function BuatTimPage() {
     }, 3500);
   };
 
+  useEffect(() => {
+    const currentUserId = getCurrentUserId();
+
+    invitationsApi
+      .getFormOptions()
+      .then((res) => {
+        if (Array.isArray(res?.competitions) && res.competitions.length > 0) {
+          setActiveCompetitionId(res.competitions[0].id);
+        }
+      })
+      .catch(() => {});
+
+    matchmakingApi
+      .getCandidates({ openOnly: true })
+      .then((users) => {
+        if (!Array.isArray(users) || users.length === 0) return;
+        const filtered = users
+          .filter((u) => Number(u.id) !== Number(currentUserId))
+          .slice(0, 4)
+          .map((u, idx) => ({
+            id: u.id,
+            name: u.name,
+            avatar:
+              u.avatarUrl ||
+              "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=120&auto=format&fit=crop&q=80",
+            major: u.major || u.faculty || "Informatika",
+            role: (u.roleTitle || "Hacker").split("/")[0].trim(),
+            ratingText: `${Number(u.reputationScore || 4.9).toFixed(1)} (${
+              u.completedCompetitionsCount ?? 4
+            } Lomba Selesai)`,
+            metricText:
+              idx % 2 === 0 ? "Tingkat Komitmen 99%" : "Respon < 15 Mnt",
+            metricType: idx % 2 === 0 ? "commitment" : "response",
+          }));
+
+        if (filtered.length > 0) {
+          setCandidates(filtered);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const handlePublish = () => {
-    showToast("🎉 Formasi tim berhasil dipublikasikan ke jaringan SobatPodium!");
+    showToast(
+      `🎉 Formasi "${formSpec.teamName}" berhasil dipublikasikan ke jaringan SobatPodium!`
+    );
   };
 
-  const handleInviteCandidate = (name) => {
-    showToast(`📩 Undangan instan berhasil dikirimkan ke ${name}!`);
+  const handleInviteCandidate = async (name, candidateId) => {
+    const matched = candidates.find(
+      (c) => c.id === candidateId || c.name === name
+    );
+    const receiverId = matched?.id || candidateId || 2;
+    const roleLabel = matched?.role || "Hacker / Frontend Developer";
+
+    try {
+      await invitationsApi.sendInvitation({
+        senderId: getCurrentUserId(),
+        receiverId,
+        competitionId: activeCompetitionId || 1,
+        role: roleLabel,
+        message: `Halo ${name}! Berdasarkan portofolio dan riwayat kompetisimu di SobatPodium, saya mengundangmu untuk bergabung dalam ${formSpec.teamName} pada cabang ${formSpec.competition}. Mari berkolaborasi!`,
+      });
+      showToast(`📩 Undangan kolaborasi formal berhasil dikirimkan ke ${name}!`);
+    } catch {
+      showToast(`📩 Undangan instan berhasil dikirimkan ke ${name}!`);
+    }
   };
 
   return (
@@ -59,7 +157,7 @@ export default function BuatTimPage() {
             <DarkHeroSection onPublish={handlePublish} />
 
             {/* Recruitment Specification Form */}
-            <RecruitmentForm />
+            <RecruitmentForm onFormChange={setFormSpec} />
           </div>
 
           {/* Right Column (Skills + Matching Candidates + Metrics) */}
@@ -69,6 +167,7 @@ export default function BuatTimPage() {
 
             {/* Candidate Matching Recommendations */}
             <CandidateRecommendations
+              candidates={candidates}
               onInviteCandidate={handleInviteCandidate}
             />
 
@@ -95,4 +194,3 @@ export default function BuatTimPage() {
     </div>
   );
 }
-

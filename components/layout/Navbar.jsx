@@ -1,8 +1,16 @@
 "use client";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SobatPodiumLogo } from "@/components/icons/AuthIcons";
+import {
+  AUTH_CHANGE_EVENT,
+  getCurrentUserId,
+  getStoredUser,
+  invitationsApi,
+  profilApi,
+} from "@/lib/api";
 
 const LINKS = [
   { key: "dashboard", label: "Dashboard", href: "/dashboard" },
@@ -11,12 +19,68 @@ const LINKS = [
   { key: "inbox", label: "Inbox", href: "/inbox" },
 ];
 
+const DEFAULT_AVATAR =
+  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80";
+
 export default function Navbar({
   active,
   onNavigate,
-  inboxCount = 0,
+  inboxCount,
 }) {
   const pathname = usePathname();
+  const [user, setUser] = useState(null);
+  const [liveInboxCount, setLiveInboxCount] = useState(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const syncFromStorage = () => {
+      if (!isMounted) return;
+      setUser(getStoredUser());
+    };
+
+    syncFromStorage();
+    window.addEventListener(AUTH_CHANGE_EVENT, syncFromStorage);
+    window.addEventListener("storage", syncFromStorage);
+
+    const userId = getCurrentUserId();
+
+    if (!getStoredUser()) {
+      profilApi
+        .getProfile(userId)
+        .then((profile) => {
+          if (isMounted && profile) {
+            setUser(profile);
+          }
+        })
+        .catch(() => {});
+    }
+
+    invitationsApi
+      .getInbox(userId)
+      .then((res) => {
+        if (isMounted && typeof res?.summary?.pendingIncomingCount === "number") {
+          setLiveInboxCount(res.summary.pendingIncomingCount);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener(AUTH_CHANGE_EVENT, syncFromStorage);
+      window.removeEventListener("storage", syncFromStorage);
+    };
+  }, [pathname]);
+
+  const badgeCount =
+    typeof inboxCount === "number"
+      ? inboxCount
+      : typeof liveInboxCount === "number"
+      ? liveInboxCount
+      : 0;
+
+  const isOpenToCollab = user?.openToCollaborate ?? true;
+  const avatarSrc = user?.avatarUrl || DEFAULT_AVATAR;
 
   // Check state aktif untuk button 'Buat Tim'
   const isBuatTimActive = active
@@ -60,9 +124,9 @@ export default function Navbar({
                 {isActive && (
                   <span className="w-1.5 h-1.5 rounded-full bg-[#D89201]" />
                 )}
-                {key === "inbox" && inboxCount > 0 && (
+                {key === "inbox" && badgeCount > 0 && (
                   <span className="text-[10px] text-red-500 bg-red-50 rounded-full px-1.5">
-                    {inboxCount}
+                    {badgeCount}
                   </span>
                 )}
               </Link>
@@ -92,6 +156,7 @@ export default function Navbar({
           <Link
             href="/profil"
             aria-label="Buka profil saya"
+            title={user?.name ? `Profil ${user.name}` : "Buka profil saya"}
             onClick={
               onNavigate
                 ? (e) => {
@@ -110,14 +175,19 @@ export default function Navbar({
               }`}
             >
               <Image
-                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
-                alt="Profile"
+                src={avatarSrc}
+                alt={user?.name || "Profile"}
                 width={32}
                 height={32}
+                unoptimized={avatarSrc.includes("dicebear.com")}
                 className="w-full h-full object-cover"
               />
             </div>
-            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#10B981] border-2 border-white" />
+            <span
+              className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${
+                isOpenToCollab ? "bg-[#10B981]" : "bg-gray-400"
+              }`}
+            />
           </Link>
         </div>
       </nav>

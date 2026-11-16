@@ -1,8 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
+import {
+  competitionsApi,
+  getCurrentUserId,
+  invitationsApi,
+  matchmakingApi,
+} from "@/lib/api";
 import {
   Search,
   Trophy,
@@ -63,109 +69,234 @@ const matchmakingMetrics = [
   },
 ];
 
+const fallbackTeams = [
+  {
+    id: 1,
+    userId: 1,
+    competitionId: 1,
+    competition: "GEMASTIK XVII • UX DESIGN",
+    urgency: "Sisa 2 Hari",
+    urgencyDays: 2,
+    urgencyColor: "bg-[#FEE2E2] text-[#DC2626] border-red-200",
+    teamName: "Tim Nusantara UX",
+    leader: "Dimas Pratama",
+    leaderMeta: "FIK • DKV",
+    faculty: "FIK",
+    rating: 4.9,
+    description:
+      "Mengembangkan prototype aplikasi inklusi disabilitas sensorik. Riset pengguna dan wireframe 80% selesai.",
+    neededRoles: ["Butuh 1 Hacker (Frontend React/Flutter)"],
+    skills: ["UI/UX Design", "Figma", "Design System", "Prototyping"],
+  },
+  {
+    id: 2,
+    userId: 3,
+    competitionId: 2,
+    competition: "Hackathon Digdaya 2026",
+    urgency: "Sisa 5 Hari",
+    urgencyDays: 5,
+    urgencyColor: "bg-orange-50 text-orange-600 border-orange-100",
+    teamName: "ByteForge AI Squad",
+    leader: "Raka Aditya",
+    leaderMeta: "FIF • Informatika",
+    faculty: "FIF",
+    rating: 4.9,
+    description:
+      "Membangun platform smart logistics berbasis LLM dan IoT edge node untuk rantai pasok UMKM.",
+    neededRoles: [
+      "Butuh 1 Hipster (UI/UX Design)",
+      "Butuh 1 Hustler (Pitch & Biz)",
+    ],
+    skills: ["TypeScript", "NestJS", "React", "PostgreSQL"],
+  },
+  {
+    id: 3,
+    userId: 4,
+    competitionId: 4,
+    competition: "Arkavidia 2026 - Data Analytics",
+    urgency: "Sisa 8 Hari",
+    urgencyDays: 8,
+    urgencyColor: "bg-emerald-50 text-emerald-600 border-emerald-100",
+    teamName: "DataVerse Insight",
+    leader: "Nadia Kusuma",
+    leaderMeta: "FIF • Sains Data",
+    faculty: "FIF",
+    rating: 5.0,
+    description:
+      "Analisis prediktif churn nasabah perbankan dengan machine learning pipeline & visualisasi dashboard interaktif.",
+    neededRoles: ["Butuh 1 Hustler (Business Case & Pitching)"],
+    skills: ["Python", "Machine Learning", "Data Science", "PyTorch"],
+  },
+  {
+    id: 4,
+    userId: 2,
+    competitionId: 3,
+    competition: "LIDM 2026 - Inovasi Pendidikan",
+    urgency: "Sisa 7 Hari",
+    urgencyDays: 7,
+    urgencyColor: "bg-amber-50 text-amber-700 border-amber-200",
+    teamName: "EduRasa Kreatif",
+    leader: "Sarah Putri Wijaya",
+    leaderMeta: "FEB • MBTI",
+    faculty: "FEB",
+    rating: 4.9,
+    description:
+      "Platform micro-learning adaptif berbasis gamifikasi untuk akselerasi literasi numerasi sekolah 3T.",
+    neededRoles: [
+      "Butuh 1 Hacker (Backend / API)",
+      "Butuh 1 Hipster (Game Art & UI)",
+    ],
+    skills: ["Business Case", "Pitching", "Market Research", "Financial Modeling"],
+  },
+  {
+    id: 5,
+    userId: 5,
+    competitionId: 1,
+    competition: "Compfest 17 - Software Eng.",
+    urgency: "Sisa 3 Hari",
+    urgencyDays: 3,
+    urgencyColor: "bg-rose-50 text-rose-600 border-rose-200",
+    teamName: "KopiTubruk Devs",
+    leader: "Bima Santoso",
+    leaderMeta: "FRI • Sistem Informasi",
+    faculty: "FRI",
+    rating: 4.9,
+    description:
+      "Solusi edge computing untuk optimasi energi cold storage pelabuhan nelayan tradisional.",
+    neededRoles: ["Butuh 1 Hacker (Cloud & DevOps)"],
+    skills: ["Product Management", "System Analysis", "Agile Scrum"],
+  },
+  {
+    id: 6,
+    userId: 2,
+    competitionId: 3,
+    competition: "The 15th Nat. Biz Case",
+    urgency: "Sisa 12 Hari",
+    urgencyDays: 12,
+    urgencyColor: "bg-blue-50 text-blue-600 border-blue-100",
+    teamName: "StrategiPodium Consulting",
+    leader: "Reihan Fauzi",
+    leaderMeta: "FEB • Ilmu Komunikasi",
+    faculty: "FEB",
+    rating: 4.9,
+    description:
+      "Solusi turnaround strategis untuk ekspansi brand lokal ke pasar ASEAN melalui omni-channel retail.",
+    neededRoles: ["Butuh 1 Financial Modeler / Analyst"],
+    skills: ["Business Case", "Financial Modeling", "Pitching"],
+  },
+];
+
+function extractFacultyCode(facultyStr = "") {
+  const match = facultyStr.match(/\(([^)]+)\)/);
+  if (match) return match[1].toUpperCase();
+  const upper = facultyStr.toUpperCase();
+  if (upper.includes("INFORMATIKA") || upper.includes("FIF")) return "FIF";
+  if (upper.includes("KREATIF") || upper.includes("FIK")) return "FIK";
+  if (upper.includes("EKONOMI") || upper.includes("FEB")) return "FEB";
+  if (upper.includes("INDUSTRI") || upper.includes("FRI")) return "FRI";
+  if (upper.includes("ELEKTRO") || upper.includes("FTE")) return "FTE";
+  return facultyStr || "FIF";
+}
+
+function deriveNeededRolesFromLeader(roleTitle = "") {
+  const lower = roleTitle.toLowerCase();
+  if (lower.includes("hipster")) {
+    return [
+      "Butuh 1 Hacker (Frontend / Backend)",
+      "Butuh 1 Hustler (Pitch & Business Case)",
+    ];
+  }
+  if (lower.includes("hacker")) {
+    return [
+      "Butuh 1 Hipster (UI/UX Design)",
+      "Butuh 1 Hustler (Pitch & Biz)",
+    ];
+  }
+  return [
+    "Butuh 1 Hacker (Fullstack / AI)",
+    "Butuh 1 Hipster (UI/UX Designer)",
+  ];
+}
+
 export default function MatchmakingPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFaculty, setSelectedFaculty] = useState("Semua Fakultas");
   const [activeSort, setActiveSort] = useState("Rekomendasi Terbaik");
-  const [selectedSkills, setSelectedSkills] = useState(["UI/UX Figma"]);
-  
+  const [selectedSkills, setSelectedSkills] = useState([]);
+
   const [selectedRoles, setSelectedRoles] = useState(["Semua Peran"]);
 
   const [joinedTeams, setJoinedTeams] = useState({});
+  const [teams, setTeams] = useState(fallbackTeams);
 
-  // team cards data
-  const teams = [
-    {
-      id: 1,
-      competition: "GEMASTIK XVII • UX DESIGN",
-      urgency: "Sisa 2 Hari",
-      urgencyDays: 2,
-      urgencyColor: "bg-[#FEE2E2] text-[#DC2626] border-red-200",
-      teamName: "Tim Nusantara UX",
-      leader: "Dimas Pratama",
-      leaderMeta: "FIK • DKV",
-      faculty: "FIK",
-      rating: 4.9,
-      description: "Mengembangkan prototype aplikasi inklusi disabilitas sensorik. Riset pengguna dan wireframe 80% selesai.",
-      neededRoles: ["Butuh 1 Hacker (Frontend React/Flutter)"],
-    },
-    {
-      id: 2,
-      competition: "Hackathon Digdaya 2026",
-      urgency: "Sisa 5 Hari",
-      urgencyDays: 5,
-      urgencyColor: "bg-orange-50 text-orange-600 border-orange-100",
-      teamName: "ByteForge AI Squad",
-      leader: "Farhan Rizky",
-      leaderMeta: "FIF • Informatika",
-      faculty: "FIF",
-      rating: 4.9,
-      description: "Membangun platform smart logistics berbasis LLM dan IoT edge node untuk rantai pasok UMKM.",
-      neededRoles: ["Butuh 1 Hipster (UI/UX Design)", "Butuh 1 Hustler (Pitch & Biz)"],
-    },
-    {
-      id: 3,
-      competition: "Arkavidia 2026 - Data Analytics",
-      urgency: "Sisa 8 Hari",
-      urgencyDays: 8,
-      urgencyColor: "bg-emerald-50 text-emerald-600 border-emerald-100",
-      teamName: "DataVerse Insight",
-      leader: "Kevin Ardiansyah",
-      leaderMeta: "Sains Data / AI",
-      faculty: "FIK",
-      rating: 4.8,
-      description: "Analisis prediktif churn nasabah perbankan dengan machine learning pipeline & visualisasi dashboard interaktif.",
-      neededRoles: ["Butuh 1 Hustler (Business Case & Pitching)"],
-    },
-    {
-      id: 4,
-      competition: "LIDM 2026 - Inovasi Pendidikan",
-      urgency: "Sisa 7 Hari",
-      urgencyDays: 7,
-      urgencyColor: "bg-amber-50 text-amber-700 border-amber-200",
-      teamName: "EduRasa Kreatif",
-      leader: "Faras Aulia Prake",
-      leaderMeta: "FEB • MBTI",
-      faculty: "FEB",
-      rating: 5.0,
-      description: "Platform micro-learning adaptif berbasis gamifikasi untuk akselerasi literasi numerasi sekolah 3T.",
-      neededRoles: ["Butuh 1 Hacker (Backend / API)", "Butuh 1 Hipster (Game Art & UI)"],
-    },
-    {
-      id: 5,
-      competition: "Compfest 17 - Software Eng.",
-      urgency: "Sisa 3 Hari",
-      urgencyDays: 3,
-      urgencyColor: "bg-rose-50 text-rose-600 border-rose-200",
-      teamName: "KopiTubruk Devs",
-      leader: "Althea Putri",
-      leaderMeta: "FTE • Teknik Komputer",
-      faculty: "FTE",
-      rating: 4.9,
-      description: "Solusi edge computing untuk optimasi energi cold storage pelabuhan nelayan tradisional.",
-      neededRoles: ["Butuh 1 Hacker (Cloud & DevOps)"],
-    },
-    {
-      id: 6,
-      competition: "The 15th Nat. Biz Case",
-      urgency: "Sisa 12 Hari",
-      urgencyDays: 12,
-      urgencyColor: "bg-blue-50 text-blue-600 border-blue-200",
-      teamName: "StrategiPodium Consulting",
-      leader: "Reihan Fauzi",
-      leaderMeta: "Ilmu Komunikasi",
-      faculty: "FEB",
-      rating: 4.9,
-      description: "Solusi turnaround strategis untuk ekspansi brand lokal ke pasar ASEAN melalui omni-channel retail.",
-      neededRoles: ["Butuh 1 Financial Modeler / Analyst"],
-    }
-  ];
+  useEffect(() => {
+    Promise.all([
+      matchmakingApi.getCandidates(),
+      competitionsApi.getAll().catch(() => []),
+    ])
+      .then(([users, comps]) => {
+        if (!Array.isArray(users) || users.length === 0) return;
+        const compList = Array.isArray(comps) && comps.length > 0 ? comps : [];
 
-  const handleJoinTeam = (id) => {
+        const mapped = users.map((u, idx) => {
+          const comp = compList[idx % Math.max(1, compList.length)];
+          const days = comp?.daysRemaining ?? ((idx % 4) + 2);
+          const facCode = extractFacultyCode(u.faculty);
+          const urgencyColor =
+            days <= 3
+              ? "bg-[#FEE2E2] text-[#DC2626] border-red-200"
+              : days <= 6
+              ? "bg-orange-50 text-orange-600 border-orange-100"
+              : "bg-emerald-50 text-emerald-600 border-emerald-100";
+
+          return {
+            id: u.id,
+            userId: u.id,
+            competitionId: comp?.id || 1,
+            competition: (
+              comp?.title || "GEMASTIK XVII • UX DESIGN"
+            ).toUpperCase(),
+            urgency: `Sisa ${days} Hari`,
+            urgencyDays: days,
+            urgencyColor,
+            teamName: `Tim Kolaborasi ${u.name.split(" ")[0]}`,
+            leader: u.name,
+            leaderMeta: `${facCode} • ${u.major || u.roleTitle || "Mahasiswa"}`,
+            faculty: facCode,
+            rating: Number(u.reputationScore || 4.8),
+            description:
+              u.bio ||
+              "Mencari rekan kolaborasi lintas fakultas yang berkomitmen tinggi untuk kompetisi nasional.",
+            neededRoles: deriveNeededRolesFromLeader(u.roleTitle),
+            skills: Array.isArray(u.skills) ? u.skills : [],
+          };
+        });
+
+        setTeams(mapped);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleJoinTeam = async (team) => {
+    const isAlreadyJoined = joinedTeams[team.id];
     setJoinedTeams((prev) => ({
       ...prev,
-      [id]: !prev[id]
+      [team.id]: !prev[team.id],
     }));
+
+    if (!isAlreadyJoined) {
+      try {
+        await invitationsApi.sendInvitation({
+          senderId: getCurrentUserId(),
+          receiverId: team.userId || team.id,
+          competitionId: team.competitionId || 1,
+          role: team.neededRoles?.[0]?.replace(/^Butuh \d+\s+/i, "") || "Anggota Tim",
+          message: `Halo ${team.leader}! Saya tertarik bergabung ke ${team.teamName} untuk kompetisi ${team.competition}. Mari berkolaborasi!`,
+        });
+      } catch {
+        // Tetap tampilkan status terkirim di UI
+      }
+    }
   };
 
   const toggleSkill = (skillName) => {
@@ -226,12 +357,40 @@ export default function MatchmakingPage() {
     let matchSearch = true;
     if (searchQuery.trim() !== "") {
       const query = searchQuery.toLowerCase().trim();
-      matchSearch = team.neededRoles.some((roleStr) => {
-        const lowerRole = roleStr.toLowerCase();
-        return lowerRole.includes(query);
-      });
+      const haystack = [
+        team.teamName,
+        team.leader,
+        team.leaderMeta,
+        team.competition,
+        team.description,
+        ...(team.neededRoles || []),
+        ...(team.skills || []),
+      ]
+        .join(" ")
+        .toLowerCase();
+      matchSearch = haystack.includes(query);
     }
-    return matchFaculty && matchRole && matchSearch;
+
+    // Filter Skill Tags (jika dipilih)
+    let matchSkill = true;
+    if (selectedSkills.length > 0) {
+      const teamHaystack = [
+        team.description,
+        ...(team.neededRoles || []),
+        ...(team.skills || []),
+      ]
+        .join(" ")
+        .toLowerCase();
+      matchSkill = selectedSkills.some((skillLabel) =>
+        skillLabel
+          .toLowerCase()
+          .split(/[\s/&]+/)
+          .filter((token) => token.length >= 2)
+          .some((token) => teamHaystack.includes(token))
+      );
+    }
+
+    return matchFaculty && matchRole && matchSearch && matchSkill;
   });
 
   // sorting tim
@@ -481,7 +640,7 @@ export default function MatchmakingPage() {
 
                         <button
                           type="button"
-                          onClick={() => handleJoinTeam(team.id)}
+                          onClick={() => handleJoinTeam(team)}
                           className={`w-full font-bold text-xs py-2.5 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                             isJoined
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"

@@ -18,6 +18,7 @@ import Button from "../atoms/Button";
  * - onInvite: Optional callback
  */
 export default function CandidateCard({
+  id,
   name,
   avatar,
   major,
@@ -33,7 +34,7 @@ export default function CandidateCard({
   const handleInvite = (e) => {
     e.stopPropagation();
     setInvited(true);
-    onInvite?.(name);
+    onInvite?.(name, id);
   };
 
   return (

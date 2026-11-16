@@ -4,16 +4,18 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { SobatPodiumLogo, GoogleIcon, GitHubIcon } from "@/components/icons/AuthIcons";
+import { authApi } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("dimas@student.ac.id");
+  const [password, setPassword] = useState("password123");
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email) {
       setError("Format email tidak valid, gunakan email aktif Anda.");
@@ -24,7 +26,15 @@ export default function LoginPage() {
       return;
     }
     setError("");
-    window.location.href = "/dashboard";
+    setIsLoading(true);
+    try {
+      await authApi.login({ email: email.trim(), password });
+      router.push("/dashboard");
+    } catch (err) {
+      setError(err?.message || "Email atau password salah.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -241,10 +251,10 @@ export default function LoginPage() {
                 {/* Submit CTA Button */}
                 <button
                   type="submit"
-                  onClick={() => router.push("/dashboard")}
-                  className="w-full bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold py-3.5 px-4 rounded-xl text-sm transition-all shadow-sm hover:shadow flex items-center justify-center gap-1.5 mt-2 cursor-pointer"
+                  disabled={isLoading}
+                  className="w-full bg-[#D89201] hover:bg-[#FEC008] disabled:opacity-60 text-[#0C0C20] font-bold py-3.5 px-4 rounded-xl text-sm transition-all shadow-sm hover:shadow flex items-center justify-center gap-1.5 mt-2 cursor-pointer"
                 >
-                  Masuk ke SobatPodium ↗
+                  {isLoading ? "Memverifikasi Akun..." : "Masuk ke SobatPodium ↗"}
                 </button>
               </form>
 

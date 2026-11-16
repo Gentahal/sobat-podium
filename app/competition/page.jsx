@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Navbar from "../../components/layout/Navbar";
-import { competitions } from "../../data/competitionDetail";
+import { competitions as fallbackCompetitions } from "../../data/competitionDetail";
 import FilterChips from "../../components/ui/FilterChips";
 import SkeletonCard from "../../components/ui/SkeletonCard";
 import InlineErrorState from "../../components/ui/InlineErrorState";
@@ -13,6 +13,32 @@ import CompetitionCard from "../../components/competition/CompetitionCard";
 import RequiredSkillsCard from "../../components/sidebar/RequiredSkillsCard";
 import CurationMetricsCard from "../../components/sidebar/CurationMetridCard";
 import Breadcrumb from "../../components/ui/Breadcrumb";
+import { competitionsApi } from "@/lib/api";
+
+function normalizeCompetition(item, idx) {
+  const daysLeft =
+    typeof item.daysRemaining === "number"
+      ? item.daysRemaining
+      : item.daysLeft ?? 5;
+
+  return {
+    ...item,
+    id: item.id ?? idx + 1,
+    category: item.category || "Inovasi Digital",
+    title: item.title,
+    organizer: item.organizer,
+    daysLeft,
+    urgent: Boolean(item.isUrgent ?? daysLeft <= 3),
+    rolesNeeded:
+      Array.isArray(item.rolesNeeded) && item.rolesNeeded.length > 0
+        ? item.rolesNeeded
+        : Array.isArray(item.requiredSkills) && item.requiredSkills.length > 0
+        ? item.requiredSkills.slice(0, 3)
+        : ["Hipster (UI/UX)", "Hacker (Web Dev)", "Hustler (Bisnis)"],
+    takPoints: item.takPoints ?? 30,
+    prize: item.prize || item.prizePool || "Rp 20 Jt",
+  };
+}
 
 // COMPETITION PAGE
 export default function CompetitionPage() {
@@ -20,38 +46,53 @@ export default function CompetitionPage() {
   const [activeFilter, setActiveFilter] = useState("Semua");
   const [data, setData] = useState([]);
 
+  const fetchCompetitions = useCallback((checkMounted = () => true) => {
+    competitionsApi
+      .getAll()
+      .then((res) => {
+        if (!checkMounted()) return;
+        if (Array.isArray(res) && res.length > 0) {
+          setData(res.map(normalizeCompetition));
+        } else {
+          setData(fallbackCompetitions.map(normalizeCompetition));
+        }
+        setStatus("loaded");
+      })
+      .catch(() => {
+        if (!checkMounted()) return;
+        // Fallback ke data lokal apabila backend belum dinyalakan
+        setData(fallbackCompetitions.map(normalizeCompetition));
+        setStatus("loaded");
+      });
+  }, []);
+
   const retry = useCallback(() => {
     setStatus("loading");
     setData([]);
-
-    const timer = setTimeout(() => {
-      const shouldSucceed = true;
-      if (shouldSucceed) {
-        setData(competitions);
-        setStatus("loaded");
-      } else {
-        setStatus("error");
-      }
-    }, 1500);
-
-    return () => clearTimeout(timer);
-  }, []);
+    fetchCompetitions();
+  }, [fetchCompetitions]);
 
   useEffect(() => {
-    return retry();
-  }, [retry]);
+    let isMounted = true;
+    fetchCompetitions(() => isMounted);
+    return () => {
+      isMounted = false;
+    };
+  }, [fetchCompetitions]);
 
   const filteredCompetitions = data.filter((comp) => {
+    const catLower = (comp.category || "").toLowerCase();
     if (activeFilter === "Semua") return true;
-    if (activeFilter === "Mendesak < 3 Hari") return comp.urgent;
+    if (activeFilter === "Mendesak < 3 Hari")
+      return comp.urgent || comp.daysLeft <= 3;
     if (activeFilter === "UI/UX & Desain")
-      return comp.category === "UI/UX Design";
+      return catLower.includes("ui/ux") || catLower.includes("desain");
     if (activeFilter === "IT & Hackathon")
-      return (
-        comp.category === "Hackathon" || comp.category === "IT & Hackathon"
+      return ["hackathon", "software", "data", "it"].some((k) =>
+        catLower.includes(k)
       );
     if (activeFilter === "Bisnis & KTI")
-      return comp.category === "Business Case";
+      return ["business", "bisnis", "kti"].some((k) => catLower.includes(k));
     if (activeFilter === "Gratis Pendaftaran") return true;
     return true;
   });
@@ -61,12 +102,9 @@ export default function CompetitionPage() {
 
   return (
     <div className="min-h-screen w-full max-w-full bg-white text-[#0C0C20] font-sans">
-      <Navbar
-        active="competition"
-        inboxCount={3}
-      />
+      <Navbar active="competition" />
 
-      <main className="w-full max-w-7xl mx-auto px-4 md:px-8 lg:px-12 py-4">
+      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <Breadcrumb label="Lomba" />
 
         {/* Quick Filter Chips */}
@@ -161,7 +199,7 @@ export default function CompetitionPage() {
       </main>
 
       {/* Footer */}
-      <footer className="w-full max-w-full px-4 md:px-8 lg:px-12 py-6 mt-12 border-t border-[#E5E7EB]">
+      <footer className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 mt-12 border-t border-[#E5E7EB]">
         <p className="text-xs text-[#6B7280] text-start">
           © 2026 SobatPodium. Platform Agregator Kompetisi Mahasiswa Indonesia
         </p>
