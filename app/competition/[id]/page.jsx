@@ -4,6 +4,8 @@ import { Suspense, use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
+  Bookmark,
+  BookmarkCheck,
   UserPlus,
   Share2,
   ArrowUpRight,
@@ -16,26 +18,23 @@ import {
   Users,
   Zap,
 } from "lucide-react";
-import {
-  getCompetitionById,
-  detailData,
-  requiredSkills,
-  metricsData,
-  timelineData,
-  mockCandidates,
-} from "../../../data/competitionDetail";
+import { requiredSkills } from "../../../data/competitionDetail";
 import { TeamDetailSection } from "@/components/detail-team";
+import { useAuth } from "@/lib/useAuth";
+import InviteModal from "@/components/modals/InviteModal";
 import {
   competitionsApi,
-  getCurrentUserId,
-  invitationsApi,
+  formatDate,
+  formatRating,
+  getCountdownLabel,
+  isAuthenticated,
 } from "@/lib/api";
 
 // ============================================================
 // COMPONENT: DetailBreadcrumb
 // ============================================================
 
-function DetailBreadcrumb({ title = "DETAIL & CARI TIM", daysRemaining = 2 }) {
+function DetailBreadcrumb({ title = "DETAIL & CARI TIM", countdown = "" }) {
   return (
     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
       <nav
@@ -54,7 +53,7 @@ function DetailBreadcrumb({ title = "DETAIL & CARI TIM", daysRemaining = 2 }) {
       </nav>
 
       <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FEF2F2] border border-[#FEE2E2] text-[#DC2626] font-bold text-xs shadow-sm">
-        <span>🚨 🔥</span> H-{daysRemaining} Batas Akhir Submit Kampus
+        <span>🚨 🔥</span> {countdown} • Batas Akhir Pendaftaran
       </div>
     </div>
   );
@@ -64,7 +63,7 @@ function DetailBreadcrumb({ title = "DETAIL & CARI TIM", daysRemaining = 2 }) {
 // COMPONENT: DetailHeroCard
 // ============================================================
 
-function DetailHeroCard({ data, onCreateTeam }) {
+function DetailHeroCard({ data, onCreateTeam, isSaved, onToggleSave, isSaving }) {
   const handleCopyLink = () => {
     if (typeof window !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href).catch(() => {});
@@ -90,7 +89,7 @@ function DetailHeroCard({ data, onCreateTeam }) {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 pl-4 pr-1.5 py-1.5 rounded-full bg-white text-[#0C0C20] font-bold text-xs hover:bg-gray-200 transition-colors"
           >
-            Rulebook.pdf
+            Halaman Resmi
             <span className="bg-[#0C0C20] text-white p-1 rounded-full flex items-center justify-center">
               <ArrowUpRight className="w-3.5 h-3.5" />
             </span>
@@ -136,6 +135,26 @@ function DetailHeroCard({ data, onCreateTeam }) {
             >
               <Share2 className="w-4 h-4" /> Salin Tautan Lomba
             </button>
+            <button
+              type="button"
+              onClick={onToggleSave}
+              disabled={isSaving}
+              className={`flex-1 sm:flex-none border font-bold py-3 px-6 rounded-xl text-sm transition-colors inline-flex justify-center items-center gap-2 cursor-pointer disabled:opacity-60 ${
+                isSaved
+                  ? "bg-[#FEDC8A] border-[#D89201] text-[#0C0C20] hover:bg-[#FEC008]"
+                  : "bg-transparent hover:bg-[#1A1A32] border-[#2D2D4D] text-white"
+              }`}
+            >
+              {isSaved ? (
+                <>
+                  <BookmarkCheck className="w-4 h-4" /> Tersimpan
+                </>
+              ) : (
+                <>
+                  <Bookmark className="w-4 h-4" /> Simpan Lomba
+                </>
+              )}
+            </button>
           </div>
 
           {/* Footer Text */}
@@ -153,7 +172,7 @@ function DetailHeroCard({ data, onCreateTeam }) {
 // COMPONENT: SidebarSkills
 // ============================================================
 
-function SidebarSkills({ skills }) {
+function SidebarSkills({ skills, teamSizeLabel = "3 Orang / Tim" }) {
   return (
     <section className="bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-6">
       <div className="flex items-start justify-between mb-4">
@@ -163,7 +182,7 @@ function SidebarSkills({ skills }) {
           Dibutuhkan
         </h3>
         <span className="bg-[#F3F4F6] text-[#4B5563] text-[11px] font-bold px-3 py-1 rounded-full">
-          3 Orang / Tim
+          {teamSizeLabel}
         </span>
       </div>
       <p className="text-sm text-[#6B7280] mb-5 leading-relaxed">
@@ -244,7 +263,7 @@ function SidebarMetrics({ metrics }) {
           <div className="text-base font-extrabold text-[#0C0C20]">
             {metrics.points}
           </div>
-          <div className="text-[11px] text-[#6B7280]">Poin TAK / SKPI</div>
+          <div className="text-[11px] text-[#6B7280]">Tingkat Lomba</div>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-[#F9FAFB] border border-[#F3F4F6]">
@@ -356,30 +375,55 @@ function SidebarTimeline({ timeline }) {
 // ============================================================
 
 function mapRecommendationToCandidate(user) {
+  const links = user.portfolioLinks || {};
   return {
     id: user.id,
     name: user.name,
-    major: `${user.major || user.faculty || "Informatika"}`,
-    role: user.roleTitle || "Hipster (Lead UI/UX)",
-    rating: Number(user.reputationScore || 4.8).toFixed(1),
-    completed: user.completedCompetitionsCount ?? 4,
-    verified: true,
+    roleTitle: user.roleTitle,
+    major: `${user.major || user.faculty || "-"}`,
+    role: user.roleTitle || "Mahasiswa",
+    rating: formatRating(user.reputationScore),
+    completed: user.completedCompetitionsCount ?? 0,
+    verified: Number(user.reputationScore) > 0,
     badge:
       typeof user.matchScore === "number"
-        ? `Match Score ${user.matchScore}% • Bebas Free-Rider`
+        ? `Match Score ${user.matchScore}%${
+            user.matchedSkills?.length ? ` • ${user.matchedSkills.join(", ")}` : ""
+          }`
         : "Terverifikasi Rapor Kolaborasi",
-    desc:
-      user.bio ||
-      "Mahasiswa aktif siap berkolaborasi lintas fakultas tanpa free-rider.",
-    skills:
-      Array.isArray(user.skills) && user.skills.length > 0
-        ? user.skills
-        : ["UI/UX Design", "Figma"],
-    isOpen: Boolean(user.openToCollaborate ?? true),
-    image:
-      user.avatarUrl ||
-      "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=100&auto=format&fit=crop&q=80",
+    desc: user.bio || "Mahasiswa aktif siap berkolaborasi lintas fakultas.",
+    skills: Array.isArray(user.skills) ? user.skills : [],
+    isOpen: Boolean(user.openToCollaborate),
+    image: user.avatarUrl,
+    portfolioUrl: links.github || links.behance || links.linkedin || links.website,
   };
+}
+
+function buildTimeline(comp) {
+  return [
+    {
+      title: "Publikasi Lomba",
+      date: formatDate(comp.createdAt),
+      status: "completed",
+    },
+    {
+      title: "Batas Pendaftaran & Pembentukan Tim",
+      date: formatDate(comp.deadline, {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      badge: comp.isExpired ? null : getCountdownLabel(comp),
+      status: comp.isExpired ? "completed" : "active",
+    },
+    {
+      title: "Isi Rapor Kolaborasi Tim",
+      date: "Dibuka setelah deadline lewat",
+      status: comp.isExpired ? "active" : "pending",
+    },
+  ];
 }
 
 function CompetitionDetailContent({ params }) {
@@ -392,155 +436,207 @@ function CompetitionDetailContent({ params }) {
   const routeParams = useParams();
   const id = unwrappedParams?.id || routeParams?.id;
 
-  const fallbackComp = getCompetitionById(id);
+  const { user, ready } = useAuth({ required: false });
+  const numericId = Number(id);
+  const invalidId = !Number.isFinite(numericId) || numericId <= 0;
 
-  const [apiComp, setApiComp] = useState(null);
-  const [candidates, setCandidates] = useState(mockCandidates);
+  const [comp, setComp] = useState(null);
+  const [status, setStatus] = useState("loading");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [candidates, setCandidates] = useState([]);
+  const [candidatesStatus, setCandidatesStatus] = useState("loading");
+  const [isSaved, setIsSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [inviteTarget, setInviteTarget] = useState(null);
 
   useEffect(() => {
-    const numericId = Number(id);
-    if (!Number.isFinite(numericId) || numericId <= 0) return;
-
-    const currentUserId = getCurrentUserId();
+    if (invalidId) return;
 
     competitionsApi
       .getById(numericId)
       .then((res) => {
-        if (res?.id) {
-          setApiComp(res);
-        }
+        setComp(res);
+        setIsSaved(Boolean(res?.isSaved));
+        setStatus("loaded");
       })
-      .catch(() => {});
+      .catch((err) => {
+        setErrorMessage(
+          err?.status === 404 ? "Lomba tidak ditemukan." : err?.message || ""
+        );
+        setStatus("error");
+      });
+  }, [numericId, invalidId]);
+
+  useEffect(() => {
+    if (invalidId || !ready || !user) return;
 
     competitionsApi
-      .getRecommendations(numericId, currentUserId)
+      .getRecommendations(numericId, { limit: 9 })
       .then((res) => {
-        if (
-          Array.isArray(res?.recommendations) &&
-          res.recommendations.length > 0
-        ) {
-          setCandidates(res.recommendations.map(mapRecommendationToCandidate));
-        }
+        setCandidates(
+          (res?.recommendations || []).map(mapRecommendationToCandidate)
+        );
+        setCandidatesStatus("loaded");
       })
-      .catch(() => {});
-  }, [id]);
+      .catch(() => setCandidatesStatus("error"));
+  }, [numericId, invalidId, ready, user]);
 
-  const currentDetail = apiComp
-    ? {
-        ...detailData,
-        id: apiComp.id,
-        title: apiComp.title,
-        category: `${apiComp.category} • ${apiComp.organizer}`,
-        description: apiComp.description || detailData.description,
-        deadline: `Sisa ${apiComp.daysRemaining ?? 2} Hari (${new Date(
-          apiComp.deadline
-        ).toLocaleDateString("id-ID", {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        })})`,
-        daysRemaining: apiComp.daysRemaining ?? 2,
-        registrationUrl: apiComp.registrationUrl,
-        footerText: detailData.footerText,
-      }
-    : {
-        ...detailData,
-        title: fallbackComp.title,
-        category: fallbackComp.category,
-        description: fallbackComp.description || detailData.description,
-        deadline: fallbackComp.deadline || detailData.deadline,
-        daysRemaining: fallbackComp.daysLeft ?? 2,
-        footerText: fallbackComp.footerText || detailData.footerText,
-      };
+  const candidatesView = ready && !user ? "guest" : candidatesStatus;
 
-  const currentSkills = {
-    ...requiredSkills,
-    roles:
-      apiComp?.requiredSkills?.length > 0
-        ? apiComp.requiredSkills.slice(0, 3)
-        : fallbackComp.rolesNeeded || requiredSkills.roles,
-    tools:
-      apiComp?.requiredSkills?.length > 0
-        ? apiComp.requiredSkills
-        : fallbackComp.tools || requiredSkills.tools,
-    note: fallbackComp.note || requiredSkills.note,
-  };
-
-  const rawPrize = apiComp?.prizePool || fallbackComp.prize;
-  const currentMetrics = {
-    ...metricsData,
-    prize: rawPrize
-      ? String(rawPrize).split("+")[0].trim()
-      : metricsData.prize,
-    points: fallbackComp.takPoints
-      ? `${fallbackComp.takPoints} Poin TAK`
-      : metricsData.points,
-    maxTeam: apiComp?.teamSizeMax
-      ? `${apiComp.teamSizeMax} Orang`
-      : fallbackComp.maxTeam || metricsData.maxTeam,
-    candidatesReady: `${candidates.length} Kandidat`,
-    requirements:
-      Array.isArray(apiComp?.requirements) && apiComp.requirements.length > 0
-        ? apiComp.requirements
-        : fallbackComp.requirements || metricsData.requirements,
-  };
-
-  const handleInviteCandidate = async (candidate) => {
-    const senderId = getCurrentUserId();
-    const competitionId = Number(apiComp?.id || id) || 1;
+  const handleToggleSave = async () => {
+    if (!isAuthenticated()) {
+      router.push(`/login?next=/competition/${id}`);
+      return;
+    }
+    setIsSaving(true);
     try {
-      await invitationsApi.sendInvitation({
-        senderId,
-        receiverId: candidate.id,
-        competitionId,
-        role: candidate.role || "Anggota Tim",
-        message: `Halo ${candidate.name}! Kami melihat keahlian kamu sangat cocok untuk lomba "${currentDetail.title}". Tertarik bergabung di tim kami?`,
-      });
-      alert(`Undangan kolaborasi formal berhasil dikirim ke ${candidate.name}!`);
+      const res = isSaved
+        ? await competitionsApi.unsave(comp.id)
+        : await competitionsApi.save(comp.id);
+      setIsSaved(Boolean(res?.isSaved));
     } catch (err) {
-      alert(
-        err?.message ||
-          `Undangan kolaborasi berhasil dikirim ke ${candidate.name}!`
-      );
+      alert(err?.message || "Gagal menyimpan lomba.");
+    } finally {
+      setIsSaving(false);
     }
   };
 
+  const handleInviteCandidate = (candidate) => {
+    setInviteTarget(candidate);
+  };
+
   const handleViewProfile = (candidate) => {
-    router.push(`/profil?id=${candidate.id}`);
+    router.push(`/profil/${candidate.id}`);
+  };
+
+  if (status === "loading" && !invalidId) {
+    return (
+      <div className="min-h-screen w-full max-w-full bg-[#FAFAFA] font-sans pb-16">
+        <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+          <div className="h-8 w-64 bg-gray-200 rounded-full mb-6" />
+          <div className="h-64 bg-gray-200 rounded-3xl" />
+        </main>
+      </div>
+    );
+  }
+
+  if (status === "error" || !comp) {
+    return (
+      <div className="min-h-screen w-full max-w-full bg-[#FAFAFA] font-sans pb-16">
+        <main className="max-w-3xl w-full mx-auto px-4 py-16 text-center">
+          <span className="text-4xl mb-4 block">🔍</span>
+          <h1 className="text-xl font-bold text-[#0C0C20] mb-2">
+            Gagal Memuat Detail Lomba
+          </h1>
+          <p className="text-sm text-[#6B7280] mb-6">
+            {invalidId ? "ID lomba tidak valid." : errorMessage}
+          </p>
+          <Link
+            href="/competition"
+            className="bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold py-2.5 px-6 rounded-full text-sm transition-colors"
+          >
+            Kembali ke Daftar Lomba
+          </Link>
+        </main>
+      </div>
+    );
+  }
+
+  const countdown = getCountdownLabel(comp);
+  const currentDetail = {
+    id: comp.id,
+    title: comp.title,
+    category: `${comp.category} • ${comp.organizer}`,
+    description: comp.description,
+    deadline: `${countdown} (${formatDate(comp.deadline)})`,
+    registrationUrl: comp.registrationUrl,
+    footerText: comp.isExpired
+      ? "Pendaftaran lomba sudah ditutup — riwayat tim tetap tercatat di Rapor Kolaborasi."
+      : `${candidates.length} mahasiswa cocok direkomendasikan berdasarkan skill yang dibutuhkan.`,
+  };
+
+  const currentSkills = {
+    ...requiredSkills,
+    roles: comp.requiredSkills?.length > 0 ? comp.requiredSkills.slice(0, 3) : [],
+    tools: comp.requiredSkills || [],
+    note: `Tim terdiri dari ${comp.teamSizeMin}–${comp.teamSizeMax} mahasiswa. Satu orang hanya bisa tergabung di satu tim per lomba.`,
+  };
+
+  const currentMetrics = {
+    prize: comp.prizePool ? String(comp.prizePool).split("+")[0].trim() : "-",
+    points: comp.level || "-",
+    maxTeam: `${comp.teamSizeMax} Orang`,
+    candidatesReady: `${candidates.length} Kandidat`,
+    requirements: comp.requirements || [],
   };
 
   return (
     <div className="min-h-screen w-full max-w-full bg-[#FAFAFA] font-sans pb-16">
       <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Top Breadcrumb & Alerts */}
-        <DetailBreadcrumb
-          title={currentDetail.title || "DETAIL & CARI TIM"}
-          daysRemaining={currentDetail.daysRemaining}
-        />
+        <DetailBreadcrumb title={currentDetail.title} countdown={countdown} />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* LEFT COLUMN: Hero & Candidates (Team Detail) */}
           <div className="lg:col-span-8 space-y-6">
             <DetailHeroCard
               data={currentDetail}
-              onCreateTeam={() => router.push("/buat-tim")}
+              isSaved={isSaved}
+              isSaving={isSaving}
+              onToggleSave={handleToggleSave}
+              onCreateTeam={() => router.push(`/buat-tim?competitionId=${comp.id}`)}
             />
-            <TeamDetailSection
-              candidates={candidates}
-              totalAvailable={`${candidates.length} Tersedia`}
-              onInvite={handleInviteCandidate}
-              onViewProfile={handleViewProfile}
-            />
+
+            {candidatesView === "guest" ? (
+              <div className="mt-8 bg-white rounded-2xl border border-[#E5E7EB] p-8 text-center shadow-sm">
+                <h3 className="text-lg font-bold text-[#0C0C20] mb-2">
+                  Mahasiswa Siap Diajak
+                </h3>
+                <p className="text-sm text-[#6B7280] mb-5">
+                  Masuk terlebih dahulu untuk melihat rekomendasi rekan tim yang cocok.
+                </p>
+                <Link
+                  href={`/login?next=/competition/${comp.id}`}
+                  className="bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold py-2.5 px-6 rounded-full text-sm transition-colors"
+                >
+                  Masuk &amp; Cari Rekan
+                </Link>
+              </div>
+            ) : candidatesView === "loaded" && candidates.length === 0 ? (
+              <div className="mt-8 bg-white rounded-2xl border border-[#E5E7EB] p-8 text-center shadow-sm">
+                <p className="text-sm text-[#6B7280]">
+                  Belum ada mahasiswa yang cocok untuk lomba ini.
+                </p>
+              </div>
+            ) : (
+              <TeamDetailSection
+                candidates={candidates}
+                totalAvailable={`${candidates.length} Tersedia`}
+                totalCount={candidates.length}
+                onInvite={handleInviteCandidate}
+                onViewProfile={handleViewProfile}
+              />
+            )}
           </div>
 
           {/* RIGHT COLUMN: Sidebar Cards */}
           <div className="lg:col-span-4 space-y-6">
-            <SidebarSkills skills={currentSkills} />
+            <SidebarSkills
+              skills={currentSkills}
+              teamSizeLabel={`${comp.teamSizeMin}–${comp.teamSizeMax} Orang / Tim`}
+            />
             <SidebarMetrics metrics={currentMetrics} />
-            <SidebarTimeline timeline={timelineData} />
+            <SidebarTimeline timeline={buildTimeline(comp)} />
           </div>
         </div>
       </main>
+
+      <InviteModal
+        open={Boolean(inviteTarget)}
+        receiver={inviteTarget}
+        defaultCompetitionId={comp.id}
+        onClose={() => setInviteTarget(null)}
+      />
     </div>
   );
 }

@@ -4,18 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
-import { getCurrentUserId, profilApi } from "@/lib/api";
-
-const defaultSkills = [
-  "UI/UX Design",
-  "React.js",
-  "Figma Layout",
-  "Design System",
-  "User Research",
-  "User Persona",
-  "Wireframing",
-  "Usability Testing",
-];
+import { getFieldErrors, profilApi } from "@/lib/api";
+import { useAuth } from "@/lib/useAuth";
 
 const roles = [
   ["🎨", "Hipster (Lead UI/UX)", "Desain, Interaksi, User Research"],
@@ -23,12 +13,7 @@ const roles = [
   ["📊", "Hustler (Bisnis & Pitch)", "Pitching, Business Model, Finance"],
 ];
 
-const statistics = [
-  ["95%", "Kelengkapan Profil"],
-  ["24x", "Profil Dilihat Pekan Ini"],
-  ["4.9 ★", "Skor Rapor Kolaborasi"],
-  ["120", "Poin TAK / Portofolio"],
-];
+const roleGroup = (title = "") => title.split(/[\s/(]/)[0].toLowerCase();
 
 const inputClass =
   "mt-1 w-full rounded-xl border border-white/10 bg-[#16152F] px-3 py-2 text-sm text-white outline-none focus:border-[#D89201]";
@@ -42,73 +27,77 @@ function Card({ title, children }) {
   );
 }
 
+function FieldError({ message }) {
+  if (!message) return null;
+  return <span className="mt-1 block text-[11px] text-red-400">{message}</span>;
+}
+
 export default function EditProfilePage() {
   const router = useRouter();
-  const [userId, setUserId] = useState(1);
-  const [name, setName] = useState("Daniartha Wiku");
-  const [study, setStudy] = useState("Desain Komunikasi Visual (DKV)");
-  const [faculty, setFaculty] = useState("Fakultas Industri Kreatif (FIK)");
-  const [nim, setNim] = useState("103022400119");
+  const { ready } = useAuth();
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [name, setName] = useState("");
+  const [study, setStudy] = useState("");
+  const [faculty, setFaculty] = useState("");
+  const [nim, setNim] = useState("");
   const [semester, setSemester] = useState("5");
-  const [bio, setBio] = useState(
-    "Fokus pada Product Interface, Design System skalabel, dan riset pengguna berbasis empati. Berpengalaman 3x hackathon nasional tanpa pernah mangkir saat deadline sprint."
-  );
-  const [avatarUrl, setAvatarUrl] = useState(
-    "/assets/sobatpodium/profile-3.png"
-  );
-  const [selectedRole, setSelectedRole] = useState("Hipster (Lead UI/UX)");
-  const [skills, setSkills] = useState(defaultSkills);
+  const [bio, setBio] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [originalRoleTitle, setOriginalRoleTitle] = useState("");
+  const [selectedRole, setSelectedRole] = useState("");
+  const [skills, setSkills] = useState([]);
   const [newSkill, setNewSkill] = useState("");
-  const [githubUrl, setGithubUrl] = useState("https://github.com/daniartha");
-  const [behanceUrl, setBehanceUrl] = useState("https://behance.net/daniartha");
-  const [linkedinUrl, setLinkedinUrl] = useState(
-    "https://linkedin.com/in/daniartha"
-  );
+  const [githubUrl, setGithubUrl] = useState("");
+  const [behanceUrl, setBehanceUrl] = useState("");
+  const [linkedinUrl, setLinkedinUrl] = useState("");
+  const [websiteUrl, setWebsiteUrl] = useState("");
+  const [reputationScore, setReputationScore] = useState(0);
+  const [reviewsCount, setReviewsCount] = useState(0);
+  const [completedCount, setCompletedCount] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
 
   useEffect(() => {
-    const activeId = getCurrentUserId();
-
+    if (!ready) return;
     profilApi
-      .getProfile(activeId)
+      .getMyProfile()
       .then((data) => {
-        setUserId(activeId);
         if (!data) return;
-        if (data.name) setName(data.name);
-        if (data.major) setStudy(data.major);
-        if (data.faculty) setFaculty(data.faculty);
-        if (data.nim) setNim(data.nim);
-        if (data.bio) setBio(data.bio);
-        if (data.avatarUrl) setAvatarUrl(data.avatarUrl);
-        if (data.roleTitle) {
-          const matchedRole = roles.find(([, rName]) =>
-            data.roleTitle
-              .toLowerCase()
-              .includes(rName.split(" ")[0].toLowerCase())
-          );
-          setSelectedRole(matchedRole ? matchedRole[1] : data.roleTitle);
-        }
-        if (Array.isArray(data.skills) && data.skills.length > 0) {
-          setSkills(data.skills);
-        }
-        if (data.portfolioLinks) {
-          if (data.portfolioLinks.github)
-            setGithubUrl(data.portfolioLinks.github);
-          if (data.portfolioLinks.behance)
-            setBehanceUrl(data.portfolioLinks.behance);
-          if (data.portfolioLinks.linkedin)
-            setLinkedinUrl(data.portfolioLinks.linkedin);
-        }
+        setName(data.name || "");
+        setStudy(data.major || "");
+        setFaculty(data.faculty || "");
+        setNim(data.nim || "");
+        setBio(data.bio || "");
+        setAvatarUrl(data.avatarUrl || "");
+        setOriginalRoleTitle(data.roleTitle || "");
+        const matchedRole = roles.find(
+          ([, rName]) => roleGroup(rName) === roleGroup(data.roleTitle)
+        );
+        setSelectedRole(matchedRole ? matchedRole[1] : "");
+        setSkills(Array.isArray(data.skills) ? data.skills : []);
+        const links = data.portfolioLinks || {};
+        setGithubUrl(links.github || "");
+        setBehanceUrl(links.behance || "");
+        setLinkedinUrl(links.linkedin || "");
+        setWebsiteUrl(links.website || "");
+        setReputationScore(Number(data.reputationScore || 0));
+        setReviewsCount(data.reviewsCount ?? 0);
+        setCompletedCount(data.completedCompetitionsCount ?? 0);
+        setIsLoaded(true);
       })
-      .catch(() => {});
-  }, []);
+      .catch((err) => setStatusMessage(err?.message || "Gagal memuat profil."));
+  }, [ready]);
 
   const handleAddSkill = (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
       const clean = newSkill.trim();
       if (clean && !skills.includes(clean)) {
+        if (skills.length >= 20) {
+          setStatusMessage("Maksimal 20 skill.");
+          return;
+        }
         setSkills([...skills, clean]);
         setNewSkill("");
       }
@@ -121,38 +110,73 @@ export default function EditProfilePage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    setIsSaving(true);
     setStatusMessage("");
+    setFieldErrors({});
 
+    if (skills.length === 0) {
+      setStatusMessage("Minimal 1 skill wajib diisi.");
+      return;
+    }
+
+    // Pertahankan roleTitle detail dari BE bila kelompok peran tidak diganti
+    const roleTitle =
+      selectedRole && roleGroup(selectedRole) !== roleGroup(originalRoleTitle)
+        ? selectedRole
+        : originalRoleTitle || selectedRole;
+
+    const profilePayload = {
+      name: name.trim(),
+      major: study.trim(),
+      faculty: faculty.trim(),
+      bio: bio.trim(),
+    };
+    if (nim.trim()) profilePayload.nim = nim.trim();
+    if (roleTitle) profilePayload.roleTitle = roleTitle;
+    if (avatarUrl.trim()) profilePayload.avatarUrl = avatarUrl.trim();
+
+    const portfolioLinks = {};
+    if (githubUrl.trim()) portfolioLinks.github = githubUrl.trim();
+    if (behanceUrl.trim()) portfolioLinks.behance = behanceUrl.trim();
+    if (linkedinUrl.trim()) portfolioLinks.linkedin = linkedinUrl.trim();
+    if (websiteUrl.trim()) portfolioLinks.website = websiteUrl.trim();
+
+    setIsSaving(true);
     try {
-      await Promise.all([
-        profilApi.updateProfile(userId, {
-          name: name.trim(),
-          major: study.trim(),
-          faculty: faculty.trim(),
-          nim: nim.trim(),
-          roleTitle: selectedRole,
-          bio: bio.trim(),
-        }),
-        profilApi.updateSkills(userId, skills),
-        profilApi.updatePortfolio(userId, {
-          ...(githubUrl.trim() ? { github: githubUrl.trim() } : {}),
-          ...(behanceUrl.trim() ? { behance: behanceUrl.trim() } : {}),
-          ...(linkedinUrl.trim() ? { linkedin: linkedinUrl.trim() } : {}),
-        }),
-      ]);
+      await profilApi.updateProfile(profilePayload);
+      await profilApi.updateSkills(skills);
+      await profilApi.updatePortfolio(portfolioLinks);
       setStatusMessage("✓ Perubahan profil berhasil disimpan ke server!");
       setTimeout(() => {
         router.push("/profil");
       }, 600);
     } catch (err) {
-      setStatusMessage(
-        err?.message || "Gagal menyimpan profil. Pastikan server API berjalan."
-      );
+      setFieldErrors(getFieldErrors(err));
+      setStatusMessage(err?.message || "Gagal menyimpan profil.");
     } finally {
       setIsSaving(false);
     }
   };
+
+  const completenessChecks = [
+    name,
+    faculty,
+    study,
+    selectedRole || originalRoleTitle,
+    bio,
+    avatarUrl,
+    skills.length > 0,
+    githubUrl || behanceUrl || linkedinUrl || websiteUrl,
+  ];
+  const completeness = Math.round(
+    (completenessChecks.filter(Boolean).length / completenessChecks.length) * 100
+  );
+
+  const statistics = [
+    [`${completeness}%`, "Kelengkapan Profil"],
+    [`${skills.length}`, "Skill Terdaftar"],
+    [`${reputationScore.toFixed(1)} ★`, "Skor Rapor Kolaborasi"],
+    [`${completedCount} / ${reviewsCount}`, "Lomba Selesai / Ulasan"],
+  ];
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8F9FA] text-[#0C0C20]">
@@ -182,7 +206,7 @@ export default function EditProfilePage() {
 
             <button
               type="submit"
-              disabled={isSaving}
+              disabled={isSaving || !isLoaded}
               className="cursor-pointer rounded-full bg-[#D89201] hover:bg-[#FEC008] disabled:opacity-60 px-6 py-3 text-sm font-semibold text-[#0C0C20] transition"
             >
               {isSaving ? "Menyimpan..." : "Simpan Perubahan"}
@@ -200,7 +224,7 @@ export default function EditProfilePage() {
             <div className="flex flex-col gap-6 sm:flex-row">
               <div className="flex shrink-0 flex-col items-center gap-3">
                 <img
-                  src={avatarUrl}
+                  src={avatarUrl || "/assets/sobatpodium/profile-3.png"}
                   alt={name}
                   className="h-24 w-24 rounded-full border-4 border-[#D89201]/50 object-cover bg-white/10"
                 />
@@ -236,7 +260,9 @@ export default function EditProfilePage() {
                     onChange={(e) => setName(e.target.value)}
                     className={inputClass}
                   />
+                  <FieldError message={fieldErrors.name} />
                 </label>
+                <FieldError message={fieldErrors.avatarUrl} />
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <label className="block">
@@ -251,6 +277,7 @@ export default function EditProfilePage() {
                       onChange={(e) => setStudy(e.target.value)}
                       className={inputClass}
                     />
+                    <FieldError message={fieldErrors.major || fieldErrors.faculty} />
                   </label>
 
                   <div className="grid grid-cols-2 gap-3">
@@ -301,6 +328,8 @@ export default function EditProfilePage() {
                 onChange={(e) => setBio(e.target.value)}
                 className={`${inputClass} resize-y leading-6`}
               />
+              <span className="mt-1 block text-[10px] text-gray-400">{bio.length}/500</span>
+              <FieldError message={fieldErrors.bio} />
             </label>
           </section>
 
@@ -394,8 +423,10 @@ export default function EditProfilePage() {
                     type="url"
                     value={githubUrl}
                     onChange={(e) => setGithubUrl(e.target.value)}
+                    placeholder="https://github.com/username"
                     className="mt-2 w-full rounded border border-gray-200 bg-white px-2 py-2 text-xs outline-none focus:border-[#D89201]"
                   />
+                  <span className="mt-1 block text-[11px] text-red-500">{fieldErrors["portfolioLinks.github"]}</span>
                 </label>
 
                 <label className="block rounded-xl border border-gray-200 bg-gray-50 p-3">
@@ -406,8 +437,10 @@ export default function EditProfilePage() {
                     type="url"
                     value={behanceUrl}
                     onChange={(e) => setBehanceUrl(e.target.value)}
+                    placeholder="https://behance.net/username"
                     className="mt-2 w-full rounded border border-gray-200 bg-white px-2 py-2 text-xs outline-none focus:border-[#D89201]"
                   />
+                  <span className="mt-1 block text-[11px] text-red-500">{fieldErrors["portfolioLinks.behance"]}</span>
                 </label>
 
                 <label className="block rounded-xl border border-gray-200 bg-gray-50 p-3">
@@ -418,8 +451,24 @@ export default function EditProfilePage() {
                     type="url"
                     value={linkedinUrl}
                     onChange={(e) => setLinkedinUrl(e.target.value)}
+                    placeholder="https://linkedin.com/in/username"
                     className="mt-2 w-full rounded border border-gray-200 bg-white px-2 py-2 text-xs outline-none focus:border-[#D89201]"
                   />
+                  <span className="mt-1 block text-[11px] text-red-500">{fieldErrors["portfolioLinks.linkedin"]}</span>
+                </label>
+
+                <label className="block rounded-xl border border-gray-200 bg-gray-50 p-3">
+                  <span className="text-[10px] font-semibold uppercase text-gray-500">
+                    Website / Dribbble
+                  </span>
+                  <input
+                    type="url"
+                    value={websiteUrl}
+                    onChange={(e) => setWebsiteUrl(e.target.value)}
+                    placeholder="https://..."
+                    className="mt-2 w-full rounded border border-gray-200 bg-white px-2 py-2 text-xs outline-none focus:border-[#D89201]"
+                  />
+                  <span className="mt-1 block text-[11px] text-red-500">{fieldErrors["portfolioLinks.website"]}</span>
                 </label>
               </div>
             </Card>
@@ -445,19 +494,22 @@ export default function EditProfilePage() {
                   Status Matchmaking Readiness
                 </span>
                 <span className="font-semibold text-[#8B5B00]">
-                  Sangat Siap
+                  {completeness >= 85 ? "Sangat Siap" : completeness >= 60 ? "Cukup Siap" : "Perlu Dilengkapi"}
                 </span>
               </div>
 
               <div
                 role="progressbar"
                 aria-label="Kesiapan matchmaking"
-                aria-valuenow={95}
+                aria-valuenow={completeness}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 className="h-2 rounded-full bg-gray-100"
               >
-                <div className="h-full w-[95%] rounded-full bg-[#D89201]" />
+                <div
+                  className="h-full rounded-full bg-[#D89201]"
+                  style={{ width: `${completeness}%` }}
+                />
               </div>
             </div>
           </Card>

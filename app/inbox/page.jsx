@@ -1,272 +1,159 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
+import ReviewModal, { teammateKey } from "@/components/modals/ReviewModal";
 import {
-  getCurrentUserId,
+  formatDate,
+  formatRating,
   invitationsApi,
   profilApi,
   reviewsApi,
 } from "@/lib/api";
+import { useAuth } from "@/lib/useAuth";
 
-const INITIAL_INCOMING = [
-  {
-    id: 1,
-    role: "Hipster (Lead UI/UX)",
-    message:
-      "Halo, tim kami membutuhkan 1 Lead UI/UX Designer untuk finalisasi proposal & prototipe Figma GEMASTIK XVII. Kami melihat portofolio Behance kamu sangat relevan. Bersedia bergabung?",
-    status: "pending",
-    createdAt: "2026-11-16T07:00:00.000Z",
-    sender: {
-      id: 2,
-      name: "Sarah Salsabila",
-      faculty: "FIK • DKV",
-      roleTitle: "Hustler / Business Strategist",
-      avatarUrl: "https://i.pravatar.cc/100?img=5",
-      reputationScore: 4.9,
-    },
-    competition: {
-      id: 1,
-      title: "GEMASTIK XVII: Divisi UX Design",
-      category: "UI/UX",
-      deadline: "2026-11-18T07:30:00.000Z",
-    },
-  },
-  {
-    id: 2,
-    role: "Hacker (Frontend)",
-    message:
-      "Halo Dimas, kami butuh frontend engineer untuk slicing komponen UI dan dashboard React.js. Proyek sudah 60% siap dan repositori GitHub telah distrukturisasi rapi.",
-    status: "pending",
-    createdAt: "2026-11-16T06:00:00.000Z",
-    sender: {
-      id: 3,
-      name: "Farhan Rizky",
-      faculty: "FIF • Informatika",
-      roleTitle: "Hacker / Fullstack Engineer",
-      avatarUrl: "https://i.pravatar.cc/100?img=12",
-      reputationScore: 4.9,
-    },
-    competition: {
-      id: 2,
-      title: "Compfest 17 - Software Eng.",
-      category: "Software Development",
-      deadline: "2026-11-19T07:30:00.000Z",
-    },
-  },
-  {
-    id: 3,
-    role: "Hustler (Biz Deck)",
-    message:
-      "Terima kasih sudah bergabung untuk menyusun Business Case Deck bersama tim kami!",
-    status: "accepted",
-    respondedAt: "2026-10-24T07:20:00.000Z",
-    sender: {
-      id: 4,
-      name: "Sarah Nabila",
-      faculty: "FEB • Manajemen",
-      roleTitle: "Hustler",
-      avatarUrl: "https://i.pravatar.cc/100?img=9",
-      reputationScore: 4.9,
-    },
-    competition: {
-      id: 3,
-      title: "The 15th National Case ITB",
-      category: "Business Case",
-      deadline: "2026-11-25T07:30:00.000Z",
-    },
-  },
-];
+const FALLBACK_AVATAR = "https://i.pravatar.cc/100?img=5";
 
-const INITIAL_OUTGOING = [
-  {
-    id: 101,
-    role: "Hacker / AI & Data Scientist",
-    message:
-      "Halo Nadia! Kami sedang membentuk tim lintas fakultas untuk kompetisi inovasi AI dan membutuhkan Data Scientist. Yuk bergabung!",
-    status: "pending",
-    createdAt: "2026-11-16T05:00:00.000Z",
-    receiver: {
-      id: 4,
-      name: "Nadia Kusuma",
-      faculty: "Fakultas Informatika (FIF)",
-      roleTitle: "Hacker / AI & Data Scientist",
-      avatarUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=Nadia",
-      reputationScore: 5.0,
-    },
-    competition: {
-      id: 4,
-      title: "Data Science Indonesia Challenge 2026",
-      category: "Data Science",
-      deadline: "2026-11-22T07:30:00.000Z",
-    },
-  },
+const STATUS_FILTERS = [
+  { value: "", label: "Semua Status" },
+  { value: "pending", label: "Menunggu" },
+  { value: "accepted", label: "Diterima" },
+  { value: "rejected", label: "Ditolak" },
 ];
 
 function computeDaysLeft(deadline) {
-  if (!deadline) return 2;
+  if (!deadline) return 0;
   const diff = new Date(deadline).getTime() - Date.now();
-  return Math.max(1, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+  return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
 }
 
 export default function InboxPage() {
-  const [userId, setUserId] = useState(1);
-  const [isAvailable, setIsAvailable] = useState(true);
+  const { ready } = useAuth();
+
+  const [isAvailable, setIsAvailable] = useState(false);
+  const [availabilityLocked, setAvailabilityLocked] = useState(false);
+  const [availabilityMsg, setAvailabilityMsg] = useState("");
   const [activeTab, setActiveTab] = useState("masuk");
-  const [incoming, setIncoming] = useState(INITIAL_INCOMING);
-  const [outgoing, setOutgoing] = useState(INITIAL_OUTGOING);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [incoming, setIncoming] = useState([]);
+  const [outgoing, setOutgoing] = useState([]);
+  const [summary, setSummary] = useState({
+    pendingIncomingCount: 0,
+    pendingOutgoingCount: 0,
+    acceptedCount: 0,
+  });
+  const [inboxStatus, setInboxStatus] = useState("loading");
+  const [inboxError, setInboxError] = useState("");
+  const [actionMsg, setActionMsg] = useState("");
+  const [busyId, setBusyId] = useState(null);
   const [teammates, setTeammates] = useState([]);
-  const [reputationScore, setReputationScore] = useState(4.9);
+  const [reputationScore, setReputationScore] = useState(0);
 
   // Modal Form Rapor Kolaborasi (US-07)
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
-  const [selectedTeammateId, setSelectedTeammateId] = useState("");
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewComment, setReviewComment] = useState("");
-  const [reviewStatusMsg, setReviewStatusMsg] = useState("");
-  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  const [reviewInitialKey, setReviewInitialKey] = useState(null);
 
-  useEffect(() => {
-    const activeId = getCurrentUserId();
-
-    profilApi
-      .getProfile(activeId)
+  const loadProfile = useCallback(() => {
+    return profilApi
+      .getMyProfile()
       .then((profile) => {
-        setUserId(activeId);
-        if (profile) {
-          setIsAvailable(Boolean(profile.openToCollaborate));
-          if (profile.reputationScore) {
-            setReputationScore(Number(profile.reputationScore));
-          }
-        }
-      })
-      .catch(() => {});
-
-    invitationsApi
-      .getInbox(activeId)
-      .then((res) => {
-        if (Array.isArray(res?.incoming) && res.incoming.length > 0) {
-          setIncoming(res.incoming);
-        }
-        if (Array.isArray(res?.outgoing)) {
-          setOutgoing(res.outgoing);
-        }
-      })
-      .catch(() => {});
-
-    reviewsApi
-      .getTeammates(activeId)
-      .then((list) => {
-        if (Array.isArray(list)) {
-          setTeammates(list);
-          if (list.length > 0) {
-            setSelectedTeammateId(String(list[0].teammate?.id || ""));
-          }
-        }
+        setIsAvailable(Boolean(profile?.openToCollaborate));
+        setAvailabilityLocked(Boolean(profile?.availabilityLocked));
+        setReputationScore(Number(profile?.reputationScore || 0));
       })
       .catch(() => {});
   }, []);
 
+  const loadInbox = useCallback((status) => {
+    return invitationsApi
+      .getInbox(status || undefined)
+      .then((res) => {
+        setIncoming(Array.isArray(res?.incoming) ? res.incoming : []);
+        setOutgoing(Array.isArray(res?.outgoing) ? res.outgoing : []);
+        if (res?.summary) setSummary(res.summary);
+        setInboxStatus("loaded");
+      })
+      .catch((err) => {
+        setInboxError(err?.message || "Gagal memuat inbox.");
+        setInboxStatus("error");
+      });
+  }, []);
+
+  const loadTeammates = useCallback(() => {
+    return reviewsApi
+      .getTeammates()
+      .then((list) => setTeammates(Array.isArray(list) ? list : []))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    loadProfile();
+    loadTeammates();
+  }, [ready, loadProfile, loadTeammates]);
+
+  useEffect(() => {
+    if (ready) loadInbox(statusFilter);
+  }, [ready, statusFilter, loadInbox]);
+
   const handleToggleAvailability = async () => {
+    if (availabilityLocked) {
+      setAvailabilityMsg(
+        "Status terkunci selama kamu tergabung di tim lomba yang masih aktif."
+      );
+      return;
+    }
     const nextState = !isAvailable;
     setIsAvailable(nextState);
+    setAvailabilityMsg("");
     try {
-      await profilApi.toggleAvailability(userId, nextState);
-    } catch {
-      // Tetap pertahankan state UI
+      await profilApi.toggleAvailability(nextState);
+    } catch (err) {
+      setIsAvailable(!nextState);
+      setAvailabilityMsg(err?.message || "Gagal mengubah status.");
     }
   };
 
   const handleRespondInvitation = async (invitationId, status) => {
-    setIncoming((prev) =>
-      prev.map((inv) =>
-        inv.id === invitationId
-          ? { ...inv, status, respondedAt: new Date().toISOString() }
-          : inv
-      )
-    );
-    if (status === "accepted") {
-      // FR-4: Otomatis nonaktifkan Open to Collaborate saat menerima undangan
-      setIsAvailable(false);
-    }
-
+    setBusyId(invitationId);
+    setActionMsg("");
     try {
-      await invitationsApi.respondInvitation(invitationId, status);
-    } catch {
-      // Fallback ke update lokal
+      const res = await invitationsApi.respondInvitation(invitationId, status);
+      setActionMsg(
+        res?.message ||
+          (status === "accepted" ? "Undangan diterima." : "Undangan ditolak.")
+      );
+      await Promise.all([loadInbox(statusFilter), loadProfile()]);
+    } catch (err) {
+      setActionMsg(err?.message || "Gagal merespon undangan.");
+    } finally {
+      setBusyId(null);
     }
   };
 
   const handleCancelOutgoing = async (invitationId) => {
-    setOutgoing((prev) => prev.filter((inv) => inv.id !== invitationId));
+    setBusyId(invitationId);
+    setActionMsg("");
     try {
       await invitationsApi.cancelInvitation(invitationId);
-    } catch {
-      // Fallback ke update lokal
+      setActionMsg("Undangan berhasil dibatalkan.");
+      await loadInbox(statusFilter);
+    } catch (err) {
+      setActionMsg(err?.message || "Gagal membatalkan undangan.");
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const handleOpenReviewForTeammate = (teammateId) => {
-    if (teammateId) {
-      setSelectedTeammateId(String(teammateId));
-    }
+  const handleOpenReviewForTeammate = (item) => {
+    setReviewInitialKey(item ? teammateKey(item) : null);
     setIsReviewModalOpen(true);
   };
 
-  const handleSubmitReview = async (e) => {
-    e.preventDefault();
-    if (!reviewComment.trim() || reviewComment.trim().length < 5) {
-      setReviewStatusMsg("Ulasan minimal 5 karakter.");
-      return;
-    }
-
-    setIsSubmittingReview(true);
-    setReviewStatusMsg("");
-
-    const matchedTeammate = teammates.find(
-      (t) => String(t.teammate?.id) === String(selectedTeammateId)
-    );
-    const revieweeId =
-      matchedTeammate?.teammate?.id ||
-      incoming[0]?.sender?.id ||
-      outgoing[0]?.receiver?.id ||
-      2;
-    const competitionId =
-      matchedTeammate?.competition?.id ||
-      incoming[0]?.competition?.id ||
-      1;
-    const roleInTeam =
-      matchedTeammate?.roleInTeam || incoming[0]?.role || "Anggota Tim";
-
-    try {
-      await reviewsApi.createReview({
-        reviewerId: userId,
-        revieweeId,
-        competitionId,
-        roleInTeam,
-        rating: reviewRating,
-        comment: reviewComment.trim(),
-      });
-      setReviewStatusMsg("✓ Rapor Kolaborasi berhasil disimpan!");
-      setReviewComment("");
-      setTimeout(() => {
-        setIsReviewModalOpen(false);
-        setReviewStatusMsg("");
-      }, 1200);
-    } catch (err) {
-      setReviewStatusMsg(err?.message || "Gagal menyimpan Rapor Kolaborasi.");
-    } finally {
-      setIsSubmittingReview(false);
-    }
-  };
-
-  const pendingIncomingCount = incoming.filter(
-    (inv) => inv.status === "pending"
-  ).length;
-  const acceptedTotalCount =
-    incoming.filter((inv) => inv.status === "accepted").length +
-    outgoing.filter((inv) => inv.status === "accepted").length;
+  const pendingIncomingCount = summary.pendingIncomingCount;
+  const pendingReviewList = teammates.filter((t) => t.canReview);
+  const acceptedTotalCount = summary.acceptedCount;
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-[#0C0C20] flex flex-col justify-between selection:bg-[#FEDC8A]">
@@ -320,14 +207,22 @@ export default function InboxPage() {
                       Status: {isAvailable ? "Available (Open to Collaborate)" : "Not Available"}
                     </div>
                     <div className="text-[11px] text-gray-400">
-                      Aktifkan agar profil kamu dapat ditemukan rekan lain
+                      {availabilityLocked
+                        ? "🔒 Terkunci otomatis selama kamu berada di tim lomba aktif (FR-4)"
+                        : "Aktifkan agar profil kamu dapat ditemukan rekan lain"}
                     </div>
+                    {availabilityMsg && (
+                      <div className="text-[11px] text-red-300 mt-0.5">{availabilityMsg}</div>
+                    )}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={handleToggleAvailability}
+                  aria-disabled={availabilityLocked}
                   className={`w-11 h-6 rounded-full transition-colors relative flex items-center cursor-pointer ${
+                    availabilityLocked ? "opacity-50 " : ""
+                  }${
                     isAvailable ? "bg-[#10B981]" : "bg-white/20 hover:bg-white/30"
                   }`}
                 >
@@ -374,20 +269,76 @@ export default function InboxPage() {
                       : "text-gray-500 font-semibold hover:bg-gray-50"
                   }`}
                 >
-                  <IconClipboard className="w-4 h-4" /> Menunggu Rapor ({teammates.length || 1})
+                  <IconClipboard className="w-4 h-4" /> Menunggu Rapor ({pendingReviewList.length})
                 </button>
               </div>
-              <div className="pr-4 text-xs font-medium text-gray-500 hidden md:flex items-center gap-1">
-                Urutkan:{" "}
-                <span className="text-[#0C0C20] font-bold cursor-pointer flex items-center gap-1">
-                  Terkritis <IconChevronDown className="w-3 h-3" />
-                </span>
-              </div>
+              <label className="pr-4 text-xs font-medium text-gray-500 hidden md:flex items-center gap-1 relative">
+                Status:{" "}
+                <select
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setInboxStatus("loading");
+                    setStatusFilter(e.target.value);
+                  }}
+                  className="text-[#0C0C20] font-bold cursor-pointer bg-transparent appearance-none pr-4 focus:outline-none"
+                >
+                  {STATUS_FILTERS.map((f) => (
+                    <option key={f.value} value={f.value}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+                <IconChevronDown className="w-3 h-3 absolute right-4 pointer-events-none" />
+              </label>
             </div>
 
-            {/* TAB 1: UNDANGAN MASUK */}
-            {activeTab === "masuk" && (
+            {actionMsg && (
+              <div className="rounded-2xl border border-[#D89201]/40 bg-[#FFFBEB] px-4 py-3 text-xs font-semibold text-[#0C0C20] flex items-center justify-between gap-3">
+                <span>{actionMsg}</span>
+                <button
+                  type="button"
+                  onClick={() => setActionMsg("")}
+                  className="text-gray-400 hover:text-[#0C0C20] cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
+            {inboxStatus === "loading" && (
               <div className="flex flex-col gap-4">
+                {Array.from({ length: 2 }).map((_, i) => (
+                  <div key={i} className="bg-white rounded-[24px] h-40 border border-gray-100 shadow-sm animate-pulse" />
+                ))}
+              </div>
+            )}
+
+            {inboxStatus === "error" && (
+              <div className="bg-white rounded-[24px] p-6 border border-red-100 text-xs text-red-600 flex items-center justify-between gap-3">
+                <span>⚠️ {inboxError}</span>
+                <button
+                  type="button"
+                  onClick={() => loadInbox(statusFilter)}
+                  className="font-bold underline cursor-pointer"
+                >
+                  Coba Lagi
+                </button>
+              </div>
+            )}
+
+            {/* TAB 1: UNDANGAN MASUK */}
+            {inboxStatus === "loaded" && activeTab === "masuk" && (
+              <div className="flex flex-col gap-4">
+                {incoming.length === 0 && (
+                  <div className="bg-white rounded-[24px] p-10 text-center border border-gray-100 shadow-sm">
+                    <p className="text-sm font-bold text-gray-700">
+                      Belum ada undangan masuk{statusFilter ? " dengan status ini" : ""}.
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Pastikan status Open to Collaborate aktif agar ketua tim lain bisa mengundangmu.
+                    </p>
+                  </div>
+                )}
                 {incoming.map((inv) => {
                   const daysLeft = computeDaysLeft(inv.competition?.deadline);
 
@@ -405,7 +356,7 @@ export default function InboxPage() {
                               <IconCheckCircle className="w-3.5 h-3.5" /> DITERIMA &amp; BERGABUNG
                             </div>
                             <div className="text-[10px] sm:text-[11px] text-gray-400 font-medium">
-                              Dikonfirmasi
+                              Dikonfirmasi {formatDate(inv.respondedAt)}
                             </div>
                           </div>
 
@@ -414,7 +365,7 @@ export default function InboxPage() {
                               <img
                                 src={
                                   inv.sender?.avatarUrl ||
-                                  "https://i.pravatar.cc/100?img=9"
+                                  FALLBACK_AVATAR
                                 }
                                 alt={inv.sender?.name || "Sender"}
                                 className="w-10 h-10 rounded-full border border-gray-200 object-cover"
@@ -486,7 +437,7 @@ export default function InboxPage() {
                           <img
                             src={
                               inv.sender?.avatarUrl ||
-                              "https://i.pravatar.cc/100?img=5"
+                              FALLBACK_AVATAR
                             }
                             alt={inv.sender?.name || "Sender"}
                             className="w-12 h-12 rounded-full border border-gray-200 object-cover"
@@ -508,7 +459,7 @@ export default function InboxPage() {
                         </div>
                         <div className="bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-100 text-xs font-bold flex items-center gap-1">
                           <IconStar className="w-3.5 h-3.5 text-[#D89201] fill-[#D89201]" />{" "}
-                          {Number(inv.sender?.reputationScore || 4.9).toFixed(1)}{" "}
+                          {formatRating(inv.sender?.reputationScore)}{" "}
                           <span className="text-gray-400 text-[10px] font-medium ml-1 hidden sm:inline">
                             (Terverifikasi)
                           </span>
@@ -521,7 +472,8 @@ export default function InboxPage() {
                           {inv.competition?.title}
                         </span>
                         <span className="bg-[#FEE2E2] border border-red-200 text-[#DC2626] text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                          <IconFlame className="w-3 h-3" /> Sisa {daysLeft} Hari
+                          <IconFlame className="w-3 h-3" />{" "}
+                          {inv.competition?.isExpired ? "Lomba Ditutup" : `Sisa ${daysLeft} Hari`}
                         </span>
                         <span className="bg-[#FEDC8A] border border-amber-200/50 text-[#0C0C20] text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
                           <IconPalette className="w-3 h-3" /> {inv.role}
@@ -538,7 +490,8 @@ export default function InboxPage() {
                           onClick={() =>
                             handleRespondInvitation(inv.id, "rejected")
                           }
-                          className="px-5 py-2.5 rounded-xl text-xs font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition cursor-pointer"
+                          disabled={busyId === inv.id}
+                          className="px-5 py-2.5 rounded-xl text-xs font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition cursor-pointer disabled:opacity-60"
                         >
                           Tolak Sopan
                         </button>
@@ -547,7 +500,8 @@ export default function InboxPage() {
                           onClick={() =>
                             handleRespondInvitation(inv.id, "accepted")
                           }
-                          className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#D89201] text-[#0C0C20] hover:bg-[#FEC008] transition flex items-center gap-2 cursor-pointer shadow-2xs"
+                          disabled={busyId === inv.id}
+                          className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#D89201] text-[#0C0C20] hover:bg-[#FEC008] transition flex items-center gap-2 cursor-pointer shadow-2xs disabled:opacity-60"
                         >
                           <IconUserCheck className="w-3.5 h-3.5" /> Terima &amp; Gabung
                         </button>
@@ -559,7 +513,7 @@ export default function InboxPage() {
             )}
 
             {/* TAB 2: UNDANGAN TERKIRIM */}
-            {activeTab === "terkirim" && (
+            {inboxStatus === "loaded" && activeTab === "terkirim" && (
               <div className="flex flex-col gap-4">
                 {outgoing.length === 0 ? (
                   <div className="bg-white rounded-[24px] p-10 text-center border border-gray-100 shadow-sm">
@@ -587,7 +541,7 @@ export default function InboxPage() {
                           <img
                             src={
                               inv.receiver?.avatarUrl ||
-                              "https://i.pravatar.cc/100?img=15"
+                              FALLBACK_AVATAR
                             }
                             alt={inv.receiver?.name || "Receiver"}
                             className="w-11 h-11 rounded-full border border-gray-200 object-cover"
@@ -627,6 +581,7 @@ export default function InboxPage() {
                           <button
                             type="button"
                             onClick={() => handleCancelOutgoing(inv.id)}
+                            disabled={busyId === inv.id}
                             className="px-4 py-2 rounded-xl text-xs font-bold text-red-600 border border-red-200 hover:bg-red-50 transition cursor-pointer"
                           >
                             Batalkan Undangan
@@ -645,15 +600,12 @@ export default function InboxPage() {
                 {teammates.length > 0 ? (
                   teammates.map((item) => (
                     <div
-                      key={item.invitationId}
+                      key={teammateKey(item)}
                       className="bg-white rounded-[24px] p-5 sm:p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                       <div className="flex items-center gap-3">
                         <img
-                          src={
-                            item.teammate?.avatarUrl ||
-                            "https://i.pravatar.cc/100?img=9"
-                          }
+                          src={item.teammate?.avatarUrl || FALLBACK_AVATAR}
                           alt={item.teammate?.name || "Rekan"}
                           className="w-12 h-12 rounded-full border border-gray-200 object-cover"
                         />
@@ -666,37 +618,39 @@ export default function InboxPage() {
                           </p>
                           <p className="text-[11px] font-semibold text-[#D89201] mt-0.5">
                             {item.competition?.title}
+                            {!item.competition?.isCompleted &&
+                              ` • Dibuka setelah ${formatDate(item.competition?.deadline)}`}
                           </p>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleOpenReviewForTeammate(item.teammate?.id)
-                        }
-                        className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#0C0C20] text-white hover:bg-[#D89201] hover:text-[#0C0C20] transition cursor-pointer shrink-0"
-                      >
-                        Isi Rapor Kolaborasi ★
-                      </button>
+                      {item.alreadyReviewed ? (
+                        <span className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 shrink-0">
+                          ✓ Sudah Dinilai
+                        </span>
+                      ) : item.canReview ? (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenReviewForTeammate(item)}
+                          className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#0C0C20] text-white hover:bg-[#D89201] hover:text-[#0C0C20] transition cursor-pointer shrink-0"
+                        >
+                          Isi Rapor Kolaborasi ★
+                        </button>
+                      ) : (
+                        <span className="px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-500 border border-gray-200 shrink-0">
+                          Lomba Masih Berjalan
+                        </span>
+                      )}
                     </div>
                   ))
                 ) : (
-                  <div className="bg-white rounded-[24px] p-6 border border-gray-100 shadow-sm flex items-center justify-between">
-                    <div>
-                      <h3 className="font-extrabold text-sm text-[#0C0C20]">
-                        Sarah Putri Wijaya — GEMASTIK XVII
-                      </h3>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Berikan penilaian Rapor Kolaborasi pasca-lomba untuk menjaga reputasi bebas free-rider.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsReviewModalOpen(true)}
-                      className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#0C0C20] text-white hover:bg-[#D89201] hover:text-[#0C0C20] transition cursor-pointer shrink-0"
-                    >
-                      Beri Nilai ★
-                    </button>
+                  <div className="bg-white rounded-[24px] p-6 border border-gray-100 shadow-sm">
+                    <h3 className="font-extrabold text-sm text-[#0C0C20]">
+                      Belum ada rekan setim
+                    </h3>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Rekan akan muncul di sini setelah kamu tergabung dalam tim lomba. Rapor
+                      Kolaborasi bisa diisi setelah deadline lomba lewat.
+                    </p>
                   </div>
                 )}
               </div>
@@ -742,7 +696,7 @@ export default function InboxPage() {
                     </span>
                   </div>
                   <div className="text-2xl font-black text-[#0C0C20] mb-0.5 tracking-tight">
-                    {outgoing.length}
+                    {summary.pendingOutgoingCount}
                   </div>
                   <div className="text-[10px] font-semibold text-gray-500">
                     Undangan Keluar
@@ -772,11 +726,11 @@ export default function InboxPage() {
                       <IconStar className="w-3.5 h-3.5 fill-[#D89201]" />
                     </div>
                     <span className="text-[9px] font-extrabold text-[#D89201] bg-amber-50 px-2 py-0.5 rounded border border-amber-200 uppercase tracking-wider">
-                      Top 5%
+                      Skor Rata-rata
                     </span>
                   </div>
                   <div className="text-2xl font-black text-[#0C0C20] mb-0.5 tracking-tight">
-                    {Number(reputationScore).toFixed(1)}
+                    {formatRating(reputationScore)}
                   </div>
                   <div className="text-[10px] font-semibold text-gray-500">
                     Reputasi Rekan
@@ -805,7 +759,7 @@ export default function InboxPage() {
               </p>
               <button
                 type="button"
-                onClick={() => setIsReviewModalOpen(true)}
+                onClick={() => handleOpenReviewForTeammate(null)}
                 className="w-full bg-[#0C0C20] text-white font-bold py-3 rounded-xl hover:bg-gray-800 transition-colors text-xs flex justify-center items-center gap-2 cursor-pointer shadow-sm"
               >
                 Buka Form Rapor <IconArrowRight className="w-3.5 h-3.5" />
@@ -832,111 +786,17 @@ export default function InboxPage() {
       </main>
 
       {/* Modal Form Rapor Kolaborasi (US-07) */}
-      {isReviewModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-gray-100">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-extrabold text-[#0C0C20]">
-                Form Rapor Kolaborasi (Peer Review)
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsReviewModalOpen(false)}
-                className="text-gray-400 hover:text-[#0C0C20] text-sm font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmitReview} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-[#0C0C20] mb-1.5">
-                  Pilih Rekan Setim
-                </label>
-                <select
-                  value={selectedTeammateId}
-                  onChange={(e) => setSelectedTeammateId(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-xs text-[#0C0C20] focus:outline-none focus:border-[#D89201]"
-                >
-                  {teammates.length > 0 ? (
-                    teammates.map((t) => (
-                      <option
-                        key={t.invitationId}
-                        value={String(t.teammate?.id)}
-                      >
-                        {t.teammate?.name} — {t.competition?.title}
-                      </option>
-                    ))
-                  ) : (
-                    <option value="2">
-                      Sarah Putri Wijaya — GEMASTIK XVII
-                    </option>
-                  )}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#0C0C20] mb-1.5">
-                  Rating Kontribusi (1 - 5 Bintang)
-                </label>
-                <div className="flex items-center gap-2">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setReviewRating(star)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
-                        reviewRating >= star
-                          ? "bg-[#FEDC8A] border-[#D89201] text-[#0C0C20]"
-                          : "bg-gray-50 border-gray-200 text-gray-400"
-                      }`}
-                    >
-                      ★ {star}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#0C0C20] mb-1.5">
-                  Ulasan Kinerja &amp; Komitmen
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  value={reviewComment}
-                  onChange={(e) => setReviewComment(e.target.value)}
-                  placeholder="Tuliskan evaluasi jujur mengenai kontribusi rekan setim..."
-                  className="w-full rounded-xl border border-gray-200 p-3 text-xs text-[#0C0C20] focus:outline-none focus:border-[#D89201]"
-                />
-              </div>
-
-              {reviewStatusMsg && (
-                <p className="text-xs font-semibold text-[#D89201]">
-                  {reviewStatusMsg}
-                </p>
-              )}
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsReviewModalOpen(false)}
-                  className="px-4 py-2 rounded-full text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingReview}
-                  className="px-5 py-2 rounded-full text-xs font-bold text-[#0C0C20] bg-[#D89201] hover:bg-[#FEC008] disabled:opacity-60 cursor-pointer"
-                >
-                  {isSubmittingReview ? "Menyimpan..." : "Simpan Rapor"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <ReviewModal
+        open={isReviewModalOpen}
+        teammates={teammates}
+        initialKey={reviewInitialKey}
+        onClose={() => setIsReviewModalOpen(false)}
+        onSubmitted={(res) => {
+          loadTeammates();
+          if (res?.newReputationScore === undefined) return;
+          setActionMsg(res.message || "Rapor Kolaborasi berhasil disimpan.");
+        }}
+      />
 
       {/* Footer */}
       <footer className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 text-xs text-gray-400 text-center sm:text-left border-t border-gray-200/50 mt-12">

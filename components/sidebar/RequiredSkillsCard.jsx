@@ -3,7 +3,11 @@ import Link from "next/link";
 import skillLogo from "@/public/images/skill-logo.png";
 import { trendingSkills } from "@/data/competitionData"; // Pastikan path sesuai dengan struktur folder Anda
 
-export default function RequiredSkillsCard({ onSkillClick }) {
+export default function RequiredSkillsCard({
+  onSkillClick,
+  skills = trendingSkills,
+  activeSkill,
+}) {
   return (
     <section className="bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-5 sm:p-6">
       {/* Header */}
@@ -26,12 +30,14 @@ export default function RequiredSkillsCard({ onSkillClick }) {
 
       {/* Skill Pills */}
       <div className="flex flex-wrap gap-2">
-        {trendingSkills.map((skill) => (
+        {skills.map((skill) => (
           <button
             key={skill}
             type="button"
             onClick={() => onSkillClick?.(skill)}
-            className="px-3 py-1.5 rounded-full bg-[#FEDC8A] border border-[#D89201]/40 shadow-sm text-[#0C0C20] text-[11px] sm:text-xs font-semibold hover:bg-[#FEC008] transition-colors cursor-pointer"
+            className={`px-3 py-1.5 rounded-full bg-[#FEDC8A] border shadow-sm text-[#0C0C20] text-[11px] sm:text-xs font-semibold hover:bg-[#FEC008] transition-colors cursor-pointer ${
+              activeSkill === skill ? "border-[#0C0C20] border-2" : "border-[#D89201]/40"
+            }`}
           >
             {skill}
           </button>
@@ -44,7 +50,7 @@ export default function RequiredSkillsCard({ onSkillClick }) {
         href="/matchmaking"
         className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#7A5200] hover:text-[#D89201] transition-colors"
       >
-        Lihat 24+ Skill Lainnya di Matchmaking
+        Cari Rekan dengan Skill Ini di Matchmaking
         <svg
           viewBox="0 0 24 24"
           fill="none"

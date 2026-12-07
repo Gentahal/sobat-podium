@@ -12,45 +12,53 @@ import {
   CurationMetricsSection,
 } from "@/components/buat-tim";
 import {
-  getCurrentUserId,
+  competitionsApi,
+  formatDate,
+  formatRating,
   invitationsApi,
-  matchmakingApi,
 } from "@/lib/api";
+import { useAuth } from "@/lib/useAuth";
 
-const DEFAULT_CANDIDATES = [
-  {
-    id: 3,
-    name: "Farhan Rizky",
-    avatar:
-      "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=120&auto=format&fit=crop&q=80",
-    major: "Teknik Elektro",
-    role: "Hacker",
-    ratingText: "4.9 (8 Lomba Selesai)",
-    metricText: "Tingkat Komitmen 99%",
-    metricType: "commitment",
-  },
-  {
-    id: 2,
-    name: "Sarah Nabila",
-    avatar:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80",
-    major: "Manajemen",
-    role: "Hustler",
-    ratingText: "4.9 (Juara 2 Business Plan)",
-    metricText: "Respon < 15 Mnt",
-    metricType: "response",
-  },
-];
+const ROLE_LABELS = {
+  hacker: "Hacker / Developer",
+  hustler: "Hustler / Business & Pitch",
+};
+
+const FALLBACK_AVATAR =
+  "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=120&auto=format&fit=crop&q=80";
+
+function mapRecommendation(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    avatar: user.avatarUrl || FALLBACK_AVATAR,
+    major: user.major || user.faculty || "-",
+    role: (user.roleTitle || "Mahasiswa").split("/")[0].trim(),
+    roleTitle: user.roleTitle,
+    ratingText: `${formatRating(user.reputationScore)} ★ Reputasi`,
+    metricText:
+      typeof user.matchScore === "number"
+        ? `Kecocokan ${user.matchScore}%`
+        : "Open to Collaborate",
+    metricType: (user.matchScore ?? 0) >= 50 ? "commitment" : "response",
+  };
+}
+
+/** Ganti sapaan umum di template dengan nama kandidat & bersihkan tanda kutip */
+function personalizeMessage(message, name) {
+  return (message || "")
+    .replace(/^"|"$/g, "")
+    .replace(/Halo Rekan!?/, `Halo ${name}!`)
+    .trim();
+}
 
 export default function BuatTimPage() {
+  const { user, ready } = useAuth();
   const [toastMessage, setToastMessage] = useState(null);
-  const [candidates, setCandidates] = useState(DEFAULT_CANDIDATES);
-  const [activeCompetitionId, setActiveCompetitionId] = useState(1);
-  const [formSpec, setFormSpec] = useState({
-    teamName: "Tim UX Nusantara",
-    competition: "GEMASTIK XVII: Divisi UX Design (Puspresnas)",
-    roles: { hacker: true, hustler: true },
-  });
+  const [competitions, setCompetitions] = useState(null); // null = memuat
+  const [candidates, setCandidates] = useState([]);
+  const [candidatesStatus, setCandidatesStatus] = useState("idle");
+  const [formSpec, setFormSpec] = useState(null);
 
   const showToast = (message) => {
     setToastMessage(message);
@@ -59,74 +67,108 @@ export default function BuatTimPage() {
     }, 3500);
   };
 
+  // Opsi lomba aktif untuk ruang rekrutmen (GET /invitations/form-options)
   useEffect(() => {
-    const currentUserId = getCurrentUserId();
-
+    if (!ready) return;
     invitationsApi
       .getFormOptions()
       .then((res) => {
-        if (Array.isArray(res?.competitions) && res.competitions.length > 0) {
-          setActiveCompetitionId(res.competitions[0].id);
+        const list = Array.isArray(res?.competitions) ? res.competitions : [];
+        const requested = Number(
+          new URLSearchParams(window.location.search).get("competitionId")
+        );
+        const initial = list.find((c) => c.id === requested) || list[0];
+        setCompetitions(list);
+        if (initial) {
+          setFormSpec({
+            teamName: `Tim ${user?.name?.split(" ")[0] || "Podium"}`,
+            competition: String(initial.id),
+            roles: { hacker: true, hustler: true },
+            message: "",
+          });
         }
       })
-      .catch(() => {});
+      .catch(() => setCompetitions([]));
+  }, [ready, user?.name]);
 
-    matchmakingApi
-      .getCandidates({ openOnly: true })
-      .then((users) => {
-        if (!Array.isArray(users) || users.length === 0) return;
-        const filtered = users
-          .filter((u) => Number(u.id) !== Number(currentUserId))
-          .slice(0, 4)
-          .map((u, idx) => ({
-            id: u.id,
-            name: u.name,
-            avatar:
-              u.avatarUrl ||
-              "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=120&auto=format&fit=crop&q=80",
-            major: u.major || u.faculty || "Informatika",
-            role: (u.roleTitle || "Hacker").split("/")[0].trim(),
-            ratingText: `${Number(u.reputationScore || 4.9).toFixed(1)} (${
-              u.completedCompetitionsCount ?? 4
-            } Lomba Selesai)`,
-            metricText:
-              idx % 2 === 0 ? "Tingkat Komitmen 99%" : "Respon < 15 Mnt",
-            metricType: idx % 2 === 0 ? "commitment" : "response",
-          }));
+  const selectedCompetitionId = formSpec ? Number(formSpec.competition) : null;
+  const selectedCompetition = competitions?.find(
+    (c) => c.id === selectedCompetitionId
+  );
 
-        if (filtered.length > 0) {
-          setCandidates(filtered);
-        }
+  // Rekomendasi kandidat berbasis skill lomba (GET /lomba/:id/recommendations)
+  useEffect(() => {
+    if (!selectedCompetitionId) return;
+    let active = true;
+    competitionsApi
+      .getRecommendations(selectedCompetitionId, { openOnly: true, limit: 4 })
+      .then((res) => {
+        if (!active) return;
+        setCandidates((res?.recommendations || []).map(mapRecommendation));
+        setCandidatesStatus("loaded");
       })
-      .catch(() => {});
-  }, []);
+      .catch(() => {
+        if (active) setCandidatesStatus("error");
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedCompetitionId]);
 
   const handlePublish = () => {
+    document
+      .querySelector('[aria-label="Rekomendasi Kandidat"]')
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
     showToast(
-      `🎉 Formasi "${formSpec.teamName}" berhasil dipublikasikan ke jaringan SobatPodium!`
+      `🎯 Ruang rekrutmen "${formSpec?.teamName}" siap. Tim terbentuk otomatis saat kandidat menerima undanganmu.`
     );
   };
 
   const handleInviteCandidate = async (name, candidateId) => {
-    const matched = candidates.find(
-      (c) => c.id === candidateId || c.name === name
+    if (!selectedCompetitionId) {
+      showToast("Pilih lomba tujuan terlebih dahulu.");
+      return false;
+    }
+    const candidate = candidates.find((c) => c.id === candidateId);
+    const openRole = Object.entries(formSpec?.roles || {}).find(
+      ([key, on]) => on && candidate?.role?.toLowerCase().includes(key)
     );
-    const receiverId = matched?.id || candidateId || 2;
-    const roleLabel = matched?.role || "Hacker / Frontend Developer";
+    const role = openRole
+      ? ROLE_LABELS[openRole[0]]
+      : candidate?.roleTitle || "Anggota Tim";
+
+    // Sama dengan pratinjau default di RecruitmentForm bila pesan belum dikustomisasi
+    const defaultMessage = `Halo Rekan! Berdasarkan portfolio dan riwayat kompetisimu di SobatPodium, saya mengundangmu untuk bergabung dalam ${formSpec?.teamName} pada cabang ${selectedCompetition?.title} (${selectedCompetition?.category}). Jadwal sprint mingguan fleksibel dan target podium juara 1 nasional. Mari berkolaborasi!`;
+    const message = personalizeMessage(formSpec?.message || defaultMessage, name);
 
     try {
       await invitationsApi.sendInvitation({
-        senderId: getCurrentUserId(),
-        receiverId,
-        competitionId: activeCompetitionId || 1,
-        role: roleLabel,
-        message: `Halo ${name}! Berdasarkan portofolio dan riwayat kompetisimu di SobatPodium, saya mengundangmu untuk bergabung dalam ${formSpec.teamName} pada cabang ${formSpec.competition}. Mari berkolaborasi!`,
+        receiverId: candidateId,
+        competitionId: selectedCompetitionId,
+        role,
+        message,
       });
       showToast(`📩 Undangan kolaborasi formal berhasil dikirimkan ke ${name}!`);
-    } catch {
-      showToast(`📩 Undangan instan berhasil dikirimkan ke ${name}!`);
+      return true;
+    } catch (err) {
+      showToast(`⚠️ ${err?.message || "Gagal mengirim undangan."}`);
+      return false;
     }
   };
+
+  const leader = user
+    ? {
+        name: user.name,
+        major: user.major || user.faculty,
+        role: (user.roleTitle || "Ketua").split("/")[0].trim(),
+        avatar: user.avatarUrl,
+      }
+    : undefined;
+
+  const competitionOptions = (competitions || []).map((c) => ({
+    value: String(c.id),
+    label: `${c.title} (${c.category})`,
+  }));
 
   return (
     <div className="min-h-screen bg-[#F9FAFB] text-[#0C0C20] flex flex-col font-sans">
@@ -149,32 +191,92 @@ export default function BuatTimPage() {
           </Link>
         </nav>
 
-        {/* 2-Column Responsive Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column (Hero + Recruitment Specification) */}
-          <div className="lg:col-span-7 flex flex-col gap-6 w-full">
-            {/* Dark Hero Formation Card */}
-            <DarkHeroSection onPublish={handlePublish} />
-
-            {/* Recruitment Specification Form */}
-            <RecruitmentForm onFormChange={setFormSpec} />
+        {competitions !== null && competitions.length === 0 ? (
+          <div className="text-center py-16 bg-white rounded-3xl border border-gray-200 shadow-sm">
+            <span className="text-4xl mb-4 block">📭</span>
+            <h1 className="text-lg font-bold mb-2">Belum Ada Lomba Aktif</h1>
+            <p className="text-sm text-gray-500 mb-6">
+              Tim hanya bisa dibentuk untuk lomba yang belum lewat deadline.
+            </p>
+            <Link
+              href="/competition"
+              className="bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold py-2.5 px-6 rounded-full text-sm transition-colors"
+            >
+              Lihat Daftar Lomba
+            </Link>
           </div>
-
-          {/* Right Column (Skills + Matching Candidates + Metrics) */}
-          <div className="lg:col-span-5 flex flex-col gap-6 w-full">
-            {/* Required Skill Tags Cloud */}
-            <SkillSelection />
-
-            {/* Candidate Matching Recommendations */}
-            <CandidateRecommendations
-              candidates={candidates}
-              onInviteCandidate={handleInviteCandidate}
-            />
-
-            {/* Matrix & Curation Statistics Grid */}
-            <CurationMetricsSection />
+        ) : !formSpec ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
+            <div className="lg:col-span-7 h-96 rounded-3xl bg-gray-200" />
+            <div className="lg:col-span-5 h-96 rounded-3xl bg-gray-200" />
           </div>
-        </div>
+        ) : (
+          /* 2-Column Responsive Layout */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Column (Hero + Recruitment Specification) */}
+            <div className="lg:col-span-7 flex flex-col gap-6 w-full">
+              {/* Dark Hero Formation Card */}
+              <DarkHeroSection
+                onPublish={handlePublish}
+                leader={leader}
+                publishLabel="Cari Anggota"
+                badgeText={
+                  selectedCompetition
+                    ? `${selectedCompetition.title} - Deadline ${formatDate(
+                        selectedCompetition.deadline,
+                        { day: "numeric", month: "short" }
+                      )}`
+                    : "Pilih Lomba"
+                }
+                teamSizeLabel={
+                  selectedCompetition
+                    ? `Target ${selectedCompetition.teamSizeMin}–${selectedCompetition.teamSizeMax} Orang`
+                    : "Target 3 Orang"
+                }
+              />
+
+              {/* Recruitment Specification Form */}
+              <RecruitmentForm
+                teamName={formSpec.teamName}
+                competition={formSpec.competition}
+                competitionOptions={competitionOptions}
+                onFormChange={setFormSpec}
+              />
+            </div>
+
+            {/* Right Column (Skills + Matching Candidates + Metrics) */}
+            <div className="lg:col-span-5 flex flex-col gap-6 w-full">
+              {/* Required Skill Tags Cloud */}
+              <SkillSelection
+                key={`skills-${selectedCompetitionId}`}
+                initialSkills={selectedCompetition?.requiredSkills || []}
+                availableSkills={selectedCompetition?.requiredSkills || []}
+              />
+
+              {/* Candidate Matching Recommendations */}
+              {candidatesStatus === "loaded" && candidates.length === 0 ? (
+                <section
+                  aria-label="Rekomendasi Kandidat"
+                  className="bg-white rounded-3xl border border-gray-200/90 shadow-sm p-5 sm:p-6 text-xs text-gray-500"
+                >
+                  Belum ada kandidat Open to Collaborate yang cocok untuk lomba ini.{" "}
+                  <Link href="/matchmaking" className="font-bold text-[#0C0C20] hover:text-[#D89201]">
+                    Cari manual di Matchmaking ↗
+                  </Link>
+                </section>
+              ) : (
+                <CandidateRecommendations
+                  key={`candidates-${selectedCompetitionId}`}
+                  candidates={candidates}
+                  onInviteCandidate={handleInviteCandidate}
+                />
+              )}
+
+              {/* Matrix & Curation Statistics Grid */}
+              <CurationMetricsSection />
+            </div>
+          </div>
+        )}
       </main>
 
       {/* Floating Feedback Notification */}

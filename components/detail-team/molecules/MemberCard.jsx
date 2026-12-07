@@ -60,7 +60,18 @@ export default function MemberCard({ candidate, onInvite, onViewProfile }) {
       <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-100">
         <span className="text-xs text-[#9CA3AF] font-medium">Portofolio:</span>
         <div className="flex items-center gap-2 text-[#6B7280]">
-          <LinkIcon className="w-4 h-4 cursor-pointer hover:text-[#0C0C20] transition-colors" />
+          {candidate.portfolioUrl ? (
+            <a
+              href={candidate.portfolioUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Buka portofolio"
+            >
+              <LinkIcon className="w-4 h-4 cursor-pointer hover:text-[#0C0C20] transition-colors" />
+            </a>
+          ) : (
+            <LinkIcon className="w-4 h-4 cursor-pointer hover:text-[#0C0C20] transition-colors" />
+          )}
           <FileText className="w-4 h-4 cursor-pointer hover:text-[#0C0C20] transition-colors" />
         </div>
       </div>

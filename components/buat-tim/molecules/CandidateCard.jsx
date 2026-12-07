@@ -31,10 +31,11 @@ export default function CandidateCard({
 }) {
   const [invited, setInvited] = useState(false);
 
-  const handleInvite = (e) => {
+  const handleInvite = async (e) => {
     e.stopPropagation();
-    setInvited(true);
-    onInvite?.(name, id);
+    // onInvite boleh mengembalikan false bila undangan gagal dikirim
+    const result = await onInvite?.(name, id);
+    if (result !== false) setInvited(true);
   };
 
   return (

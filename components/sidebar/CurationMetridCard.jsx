@@ -1,7 +1,15 @@
 import { ArrowRight, UserPlus } from "lucide-react";
 import { METRICS } from "@/data/competitionData"; // Ambil data dari file terpisah
 
-export default function CurationMetricsCard({ onExplore, status = "loaded" }) {
+/**
+ * `values` opsional menimpa angka METRICS statis berdasarkan label, mis.
+ * { "Lomba Aktif Terverifikasi": "12" } — diisi dari data API.
+ */
+export default function CurationMetricsCard({
+  onExplore,
+  status = "loaded",
+  values = {},
+}) {
   return (
     <section className="bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-5 sm:p-6">
       {/* Header */}
@@ -68,7 +76,7 @@ export default function CurationMetricsCard({ onExplore, status = "loaded" }) {
                     urgent ? "text-[#DC2626]" : "text-[#0C0C20]"
                   }`}
                 >
-                  {status === "loading" ? "-" : value}
+                  {status === "loading" ? "-" : values[label] ?? value}
                 </div>
                 <div
                   className={`mt-1 text-xs font-medium ${

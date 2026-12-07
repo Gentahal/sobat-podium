@@ -29,7 +29,8 @@ export default function LoginPage() {
     setIsLoading(true);
     try {
       await authApi.login({ email: email.trim(), password });
-      router.push("/dashboard");
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.push(next && next.startsWith("/") ? next : "/dashboard");
     } catch (err) {
       setError(err?.message || "Email atau password salah.");
     } finally {

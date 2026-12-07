@@ -28,6 +28,7 @@ export default function Avatar({
           alt={alt}
           width={size}
           height={size}
+          unoptimized={Boolean(src?.includes("dicebear.com"))}
           className="w-full h-full object-cover"
         />
       </div>

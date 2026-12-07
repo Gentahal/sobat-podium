@@ -11,6 +11,9 @@ import Avatar from "../atoms/Avatar";
  */
 export default function DarkHeroSection({
   onPublish,
+  badgeText = "Gemastik XVII - Sisa 2 Hari",
+  teamSizeLabel = "Target 3 Orang",
+  publishLabel = "Publikasikan",
   leader = {
     name: "Daniartha Wiku",
     major: "DKV",
@@ -30,7 +33,7 @@ export default function DarkHeroSection({
 
       {/* Top Urgent/Deadline Badge */}
       <div className="flex items-center">
-        <Badge variant="trophy">Gemastik XVII - Sisa 2 Hari</Badge>
+        <Badge variant="trophy">{badgeText}</Badge>
       </div>
 
       {/* Headline & Arrow */}
@@ -50,7 +53,7 @@ export default function DarkHeroSection({
       {/* Formation Section */}
       <div className="mt-6">
         <h3 className="text-[11px] font-semibold text-gray-400 tracking-wider mb-2.5 uppercase select-none">
-          Formasi Anggota (Target 3 Orang):
+          Formasi Anggota ({teamSizeLabel}):
         </h3>
 
         {/* Formation 3-Slot Grid */}
@@ -124,7 +127,7 @@ export default function DarkHeroSection({
           onClick={onPublish}
           className="w-full sm:w-auto px-8 py-3 text-sm font-bold shadow-md hover:shadow-lg transition-transform"
         >
-          Publikasikan
+          {publishLabel}
         </Button>
       </div>
     </section>

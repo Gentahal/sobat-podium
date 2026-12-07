@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
+import InviteModal from "@/components/modals/InviteModal";
+import ReviewModal from "@/components/modals/ReviewModal";
 import {
   Bookmark,
   Mail,
@@ -18,310 +20,152 @@ import {
 } from "lucide-react";
 import {
   dashboardApi,
-  getCurrentUserId,
+  formatRating,
+  getCountdownLabel,
   invitationsApi,
   matchmakingApi,
   profilApi,
   reviewsApi,
+  unwrapList,
 } from "@/lib/api";
+import { useAuth } from "@/lib/useAuth";
+
+const FALLBACK_AVATAR =
+  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80";
+
+// ctaPath dari BE memakai rute PRD (/lomba), di FE halaman lomba ada di /competition
+function mapCtaPath(path) {
+  if (!path) return "/competition";
+  return path.replace(/^\/lomba/, "/competition");
+}
 
 export default function DashboardPage() {
-  const [userId, setUserId] = useState(1);
-  const [userName, setUserName] = useState("Daniartha");
-  const [facultyHeader, setFacultyHeader] = useState(
-    "FAKULTAS INFORMATIKA • S1 REKAYASA PERANGKAT LUNAK"
-  );
-  const [invitationStatus, setInvitationStatus] = useState("pending");
-  const [openToCollaborate, setOpenToCollaborate] = useState(true);
-  const [skills, setSkills] = useState([
-    "UI/UX Design",
-    "Figma",
-    "React.js",
-    "Prototyping",
-    "Pitch Deck",
-  ]);
-  const [isInviteSent, setIsInviteSent] = useState(false);
+  const { ready } = useAuth();
 
-  const [metrics, setMetrics] = useState({
-    savedCompetitionsCount: 4,
-    pendingInvitationsCount: 3,
-    reputationScore: 4.9,
-    completedCompetitionsCount: 4,
-  });
-
-  const [activeInvite, setActiveInvite] = useState({
-    id: 1,
-    role: "Lead UI/UX Designer",
-    sender: {
-      id: 2,
-      name: "Sarah Salsabila",
-      faculty: "Informatika • FIF-23",
-      avatarUrl:
-        "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80",
-    },
-    competition: {
-      id: 1,
-      title: "Gemastik XVII UX Design",
-    },
-  });
-
-  const [urgentComp, setUrgentComp] = useState({
-    id: 1,
-    title: "Gemastik XVII Divisi UX Design",
-    organizer: "PUSPRESNAS KEMDIKBUDRISTEK",
-    level: "Tingkat Nasional",
-    daysRemaining: 2,
-    neededRoleLabel: "Butuh 1 Hacker lagi",
-  });
-
-  const [recommendedPeer, setRecommendedPeer] = useState({
-    id: 2,
-    name: "Faras Aulia Prake",
-    faculty: "MBTI • FEB-22",
-    reputationScore: 4.9,
-    completedCompetitionsCount: 6,
-    roleTitle: "Hustler / Business & Pitch Strategist",
-    avatarUrl:
-      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80",
-    skills: ["KTI", "Public Speaking", "PR Strategy"],
-  });
-
-  // State Modal Evaluasi Rapor Kolaborasi (US-07)
-  const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+  const [overview, setOverview] = useState(null);
+  const [loadError, setLoadError] = useState("");
+  const [skills, setSkills] = useState([]);
+  const [major, setMajor] = useState("");
+  const [recommendedPeer, setRecommendedPeer] = useState(null);
   const [teammates, setTeammates] = useState([]);
-  const [selectedTeammateId, setSelectedTeammateId] = useState("");
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewComment, setReviewComment] = useState("");
-  const [reviewFeedback, setReviewFeedback] = useState("");
-  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState("");
+  const [inviteActionMsg, setInviteActionMsg] = useState("");
+  const [invitationResult, setInvitationResult] = useState(null);
+  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [isInviteSent, setIsInviteSent] = useState(false);
+  const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+
+  const loadOverview = useCallback(() => {
+    return dashboardApi
+      .getOverview()
+      .then((data) => {
+        setOverview(data);
+        setLoadError("");
+      })
+      .catch((err) => setLoadError(err?.message || "Gagal memuat dashboard."));
+  }, []);
+
+  const loadTeammates = useCallback(() => {
+    return reviewsApi
+      .getTeammates()
+      .then((list) => setTeammates(Array.isArray(list) ? list : []))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
-    const activeId = getCurrentUserId();
+    if (!ready) return;
 
-    dashboardApi
-      .getOverview(activeId)
-      .then((data) => {
-        setUserId(activeId);
-        if (data?.user) {
-          setUserName(data.user.name || "Daniartha");
-          setOpenToCollaborate(Boolean(data.user.openToCollaborate));
-          if (data.user.faculty) {
-            setFacultyHeader(
-              `${data.user.faculty}${
-                data.user.roleTitle ? ` • ${data.user.roleTitle}` : ""
-              }`.toUpperCase()
-            );
-          }
-        }
-
-        if (data?.metrics) {
-          setMetrics({
-            savedCompetitionsCount: data.metrics.savedCompetitionsCount ?? 0,
-            pendingInvitationsCount: data.metrics.pendingInvitationsCount ?? 0,
-            reputationScore: data.metrics.reputationScore ?? 4.9,
-            completedCompetitionsCount:
-              data.metrics.completedCompetitionsCount ?? 0,
-          });
-        }
-
-        if (Array.isArray(data?.recentInvitations) && data.recentInvitations.length > 0) {
-          const inv = data.recentInvitations[0];
-          setActiveInvite({
-            id: inv.id,
-            role: inv.role || "Lead UI/UX Designer",
-            sender: {
-              id: inv.sender?.id || 2,
-              name: inv.sender?.name || "Sarah Salsabila",
-              faculty: inv.sender?.faculty || "Informatika • FIF",
-              avatarUrl:
-                inv.sender?.avatarUrl ||
-                "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80",
-            },
-            competition: {
-              id: inv.competition?.id || 1,
-              title: inv.competition?.title || "Gemastik XVII UX Design",
-            },
-          });
-          setInvitationStatus(inv.status || "pending");
-        }
-
-        const compSource =
-          data?.urgentCompetitions?.[0] || data?.savedCompetitions?.[0];
-        if (compSource) {
-          setUrgentComp({
-            id: compSource.id,
-            title: compSource.title,
-            organizer: (
-              compSource.organizer || "PUSPRESNAS KEMDIKBUDRISTEK"
-            ).toUpperCase(),
-            level: compSource.level
-              ? `Tingkat ${compSource.level}`
-              : "Tingkat Nasional",
-            daysRemaining: compSource.daysRemaining ?? 2,
-            neededRoleLabel: compSource.requiredSkills?.[0]
-              ? `Butuh ${compSource.requiredSkills[0]}`
-              : "Butuh 1 Hacker lagi",
-          });
-        }
-      })
-      .catch(() => {});
+    loadOverview();
+    loadTeammates();
 
     profilApi
-      .getProfile(activeId)
+      .getMyProfile()
       .then((profile) => {
-        if (Array.isArray(profile?.skills) && profile.skills.length > 0) {
-          setSkills(profile.skills);
-        }
-        if (profile?.faculty && profile?.major) {
-          setFacultyHeader(`${profile.faculty} • ${profile.major}`.toUpperCase());
-        }
+        setSkills(Array.isArray(profile?.skills) ? profile.skills : []);
+        setMajor(profile?.major || "");
       })
       .catch(() => {});
 
     matchmakingApi
-      .getCandidates({ openOnly: true })
-      .then((candidates) => {
-        if (Array.isArray(candidates)) {
-          const peer = candidates.find((c) => Number(c.id) !== Number(activeId));
-          if (peer) {
-            setRecommendedPeer({
-              id: peer.id,
-              name: peer.name,
-              faculty: `${peer.faculty}${peer.major ? ` • ${peer.major}` : ""}`,
-              reputationScore: Number(peer.reputationScore || 4.9),
-              completedCompetitionsCount: peer.completedCompetitionsCount ?? 4,
-              roleTitle: peer.roleTitle || "Hustler / Business Strategist",
-              avatarUrl:
-                peer.avatarUrl ||
-                "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80",
-              skills:
-                Array.isArray(peer.skills) && peer.skills.length > 0
-                  ? peer.skills.slice(0, 3)
-                  : ["KTI", "Public Speaking", "PR Strategy"],
-            });
-          }
-        }
-      })
+      .getCandidates({ openOnly: true, limit: 1 })
+      .then((res) => setRecommendedPeer(unwrapList(res).data[0] || null))
       .catch(() => {});
+  }, [ready, loadOverview, loadTeammates]);
 
-    reviewsApi
-      .getTeammates(activeId)
-      .then((list) => {
-        if (Array.isArray(list) && list.length > 0) {
-          setTeammates(list);
-          setSelectedTeammateId(String(list[0].teammate?.id || ""));
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const user = overview?.user;
+  const metrics = overview?.metrics || {
+    savedCompetitionsCount: 0,
+    pendingInvitationsCount: 0,
+    reputationScore: 0,
+    reviewsCount: 0,
+    completedCompetitionsCount: 0,
+    activeTeamsCount: 0,
+    pendingReviewsCount: 0,
+  };
+  const openToCollaborate = Boolean(user?.openToCollaborate);
+  const availabilityLocked = Boolean(user?.availabilityLocked);
+  const userName = user?.name || "";
+  const facultyHeader = user
+    ? `${user.faculty}${major ? ` • ${major}` : user.roleTitle ? ` • ${user.roleTitle}` : ""}`.toUpperCase()
+    : "";
+  const activeInvite = overview?.recentInvitations?.[0] || null;
+  const urgentComp =
+    overview?.urgentCompetitions?.[0] ||
+    overview?.savedCompetitions?.find((c) => !c.isExpired) ||
+    null;
+  const emptyState = overview?.emptyState;
 
   const handleToggleAvailability = async () => {
+    if (!user) return;
+    if (availabilityLocked) {
+      setAvailabilityError(
+        "Status terkunci selama kamu tergabung di tim lomba yang masih aktif (FR-4)."
+      );
+      return;
+    }
+    setAvailabilityError("");
     const nextValue = !openToCollaborate;
-    setOpenToCollaborate(nextValue);
+    setOverview((prev) =>
+      prev ? { ...prev, user: { ...prev.user, openToCollaborate: nextValue } } : prev
+    );
     try {
-      await profilApi.toggleAvailability(userId, nextValue);
-    } catch {
-      // Tetap pertahankan UI responsif jika offline
+      await profilApi.toggleAvailability(nextValue);
+    } catch (err) {
+      setAvailabilityError(err?.message || "Gagal mengubah status.");
+      setOverview((prev) =>
+        prev ? { ...prev, user: { ...prev.user, openToCollaborate: !nextValue } } : prev
+      );
     }
   };
 
-  const handleAcceptInvite = async () => {
-    setInvitationStatus("accepted");
-    setOpenToCollaborate(false);
-    setMetrics((prev) => ({
-      ...prev,
-      pendingInvitationsCount: Math.max(0, prev.pendingInvitationsCount - 1),
-    }));
+  const handleRespondInvite = async (status) => {
+    if (!activeInvite) return;
+    setInviteActionMsg("");
     try {
-      await invitationsApi.respondInvitation(activeInvite.id, "accepted");
-    } catch {
-      // Fallback ke state lokal jika gagal
-    }
-  };
-
-  const handleRejectInvite = async () => {
-    setInvitationStatus("rejected");
-    setMetrics((prev) => ({
-      ...prev,
-      pendingInvitationsCount: Math.max(0, prev.pendingInvitationsCount - 1),
-    }));
-    try {
-      await invitationsApi.respondInvitation(activeInvite.id, "rejected");
-    } catch {
-      // Fallback ke state lokal jika gagal
+      await invitationsApi.respondInvitation(activeInvite.id, status);
+      setInvitationResult({ status, invite: activeInvite });
+      await loadOverview();
+    } catch (err) {
+      setInviteActionMsg(err?.message || "Gagal merespon undangan.");
     }
   };
 
   const handleAddSkill = async () => {
     const newSkill = prompt("Masukkan keahlian baru:");
-    if (newSkill && newSkill.trim() && !skills.includes(newSkill.trim())) {
-      const updated = [...skills, newSkill.trim()];
-      setSkills(updated);
-      try {
-        await profilApi.updateSkills(userId, updated);
-      } catch {
-        // Fallback state lokal
-      }
-    }
-  };
-
-  const handleInviteRecommendedPeer = async () => {
-    if (isInviteSent) return;
-    setIsInviteSent(true);
+    const clean = newSkill?.trim();
+    if (!clean || skills.includes(clean)) return;
+    const updated = [...skills, clean];
+    setSkills(updated);
     try {
-      await invitationsApi.sendInvitation({
-        senderId: userId,
-        receiverId: recommendedPeer.id,
-        competitionId: urgentComp?.id || 1,
-        role: recommendedPeer.roleTitle || "Kolaborator Tim",
-        message: `Halo ${recommendedPeer.name}! Saya tertarik mengajak kamu berkolaborasi di tim kami untuk kompetisi "${urgentComp?.title || "Gemastik XVII"}". Yuk bergabung!`,
-      });
-    } catch {
-      // Fallback jika sudah dikirim atau offline
-    }
-  };
-
-  const handleSubmitPeerReview = async (e) => {
-    e.preventDefault();
-    if (!reviewComment.trim() || reviewComment.trim().length < 5) {
-      setReviewFeedback("Ulasan minimal 5 karakter.");
-      return;
-    }
-    setIsSubmittingReview(true);
-    setReviewFeedback("");
-
-    const selectedEntry = teammates.find(
-      (t) => String(t.teammate?.id) === String(selectedTeammateId)
-    );
-    const revieweeId = selectedEntry?.teammate?.id || recommendedPeer.id || 2;
-    const competitionId =
-      selectedEntry?.competition?.id || urgentComp?.id || 1;
-    const roleInTeam =
-      selectedEntry?.roleInTeam || recommendedPeer.roleTitle || "Anggota Tim";
-
-    try {
-      await reviewsApi.createReview({
-        reviewerId: userId,
-        revieweeId,
-        competitionId,
-        roleInTeam,
-        rating: reviewRating,
-        comment: reviewComment.trim(),
-      });
-      setReviewFeedback("✓ Rapor Kolaborasi berhasil dikirim!");
-      setReviewComment("");
-      setTimeout(() => {
-        setIsReviewModalOpen(false);
-        setReviewFeedback("");
-      }, 1200);
+      const res = await profilApi.updateSkills(updated);
+      if (Array.isArray(res?.skills)) setSkills(res.skills);
     } catch (err) {
-      setReviewFeedback(err?.message || "Gagal menyimpan Rapor Kolaborasi.");
-    } finally {
-      setIsSubmittingReview(false);
+      setSkills(skills);
+      alert(err?.message || "Gagal menambah skill.");
     }
   };
 
-  const firstName = userName.split(" ")[0] || "Dimas";
+  const firstName = userName.split(" ")[0] || "";
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-[#0C0C20] flex flex-col justify-between">
@@ -350,6 +194,11 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={handleToggleAvailability}
+                title={
+                  availabilityLocked
+                    ? "Terkunci: kamu sedang tergabung di tim lomba aktif"
+                    : "Ubah status Open to Collaborate"
+                }
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-semibold transition-all cursor-pointer ${
                   openToCollaborate
                     ? "bg-[#E6F9F0] border-[#A7F3D0] text-[#10B981]"
@@ -362,13 +211,56 @@ export default function DashboardPage() {
                   }`}
                 />
                 <span>{openToCollaborate ? "Open to Collaborate" : "Not Available"}</span>
+                {availabilityLocked && <span aria-hidden="true">🔒</span>}
               </button>
 
               <span className="text-gray-300">|</span>
-              <span className="text-xs text-gray-500 font-medium">Semester 5</span>
+              <span className="text-xs text-gray-500 font-medium">
+                {metrics.activeTeamsCount} Tim Aktif
+              </span>
             </div>
           </div>
+          {availabilityError && (
+            <p className="text-xs font-semibold text-[#DC2626] mt-2">{availabilityError}</p>
+          )}
+          {loadError && (
+            <div className="mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs flex items-center justify-between gap-2">
+              <span>⚠️ {loadError}</span>
+              <button
+                type="button"
+                onClick={loadOverview}
+                className="font-bold underline cursor-pointer"
+              >
+                Coba Lagi
+              </button>
+            </div>
+          )}
         </div>
+
+        {/* FR-2 Empty State: user baru tanpa lomba tersimpan, undangan, maupun tim */}
+        {emptyState?.isEmpty && (
+          <section className="bg-white rounded-[24px] p-6 sm:p-8 border border-gray-100 shadow-sm mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <span className="text-4xl" aria-hidden="true">🏆</span>
+              <div>
+                <h2 className="text-sm sm:text-base font-extrabold text-[#0C0C20]">
+                  Ruang kolaborasimu masih kosong
+                </h2>
+                <p className="text-xs text-gray-500 mt-1 leading-relaxed max-w-lg">
+                  {emptyState.message ||
+                    "Simpan lomba incaranmu atau temukan rekan tim lintas fakultas untuk mulai berkolaborasi."}
+                </p>
+              </div>
+            </div>
+            <Link
+              href={mapCtaPath(emptyState.ctaPath)}
+              className="inline-flex items-center justify-center gap-2 bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold text-xs sm:text-sm px-5 py-2.5 rounded-full transition-all shadow-sm shrink-0"
+            >
+              <span>{emptyState.ctaText || "Eksplor Lomba Sekarang"}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </section>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-8 space-y-6">
@@ -428,10 +320,10 @@ export default function DashboardPage() {
 
                     <div>
                       <span className="bg-[#FEDC8A] text-[#0C0C20] text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-block">
-                        12+ Tim Aktif
+                        {metrics.completedCompetitionsCount} Lomba Selesai
                       </span>
                       <div className="text-[11px] text-gray-400 mt-0.5">
-                        Terdaftar di {metrics.savedCompetitionsCount || 4} kompetisi
+                        Menyimpan {metrics.savedCompetitionsCount} kompetisi
                       </div>
                     </div>
                   </div>
@@ -473,6 +365,9 @@ export default function DashboardPage() {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
+                    {skills.length === 0 && (
+                      <span className="text-xs text-gray-400">Belum ada skill.</span>
+                    )}
                     {skills.map((skill) => (
                       <span
                         key={skill}
@@ -493,7 +388,7 @@ export default function DashboardPage() {
 
                 <div className="flex items-center justify-between gap-2 pt-4 border-t border-gray-100 mt-5">
                   <span className="text-xs text-gray-700 font-medium flex items-center gap-1.5">
-                    <span>⚡</span> Terbuka untuk Hackathon &amp; Gemastik
+                    <span>⚡</span> {user?.roleTitle || "Lengkapi peran utama kamu"}
                   </span>
                   <Link
                     href="/profil/edit"
@@ -525,22 +420,22 @@ export default function DashboardPage() {
                     </Link>
                   </div>
 
-                  {invitationStatus === "pending" ? (
+                  {activeInvite ? (
                     <div className="mt-3.5">
                       <div className="flex items-center gap-2.5">
                         <div className="w-9 h-9 rounded-full overflow-hidden bg-gray-200 shrink-0">
                           <img
-                            src={activeInvite.sender.avatarUrl}
-                            alt={activeInvite.sender.name}
+                            src={activeInvite.sender?.avatarUrl || FALLBACK_AVATAR}
+                            alt={activeInvite.sender?.name}
                             className="w-full h-full object-cover"
                           />
                         </div>
                         <div>
                           <div className="text-xs font-bold text-[#0C0C20]">
-                            {activeInvite.sender.name}
+                            {activeInvite.sender?.name}
                           </div>
                           <div className="text-[10px] text-gray-400">
-                            {activeInvite.sender.faculty}
+                            {activeInvite.sender?.faculty}
                           </div>
                         </div>
                       </div>
@@ -548,7 +443,7 @@ export default function DashboardPage() {
                       <p className="text-xs text-gray-600 mt-2.5 leading-relaxed">
                         Mengajak bergabung ke{" "}
                         <span className="font-bold text-[#0C0C20]">
-                          {activeInvite.competition.title}
+                          {activeInvite.competition?.title}
                         </span>{" "}
                         sebagai{" "}
                         <span className="font-bold text-[#0C0C20]">
@@ -557,40 +452,50 @@ export default function DashboardPage() {
                         .
                       </p>
                     </div>
-                  ) : invitationStatus === "accepted" ? (
+                  ) : invitationResult?.status === "accepted" ? (
                     <div className="mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
                       <div className="font-bold flex items-center gap-1">
                         <Check className="w-3.5 h-3.5" /> Undangan Diterima!
                       </div>
                       <div className="text-[11px] text-emerald-700 mt-0.5">
-                        Anda telah bergabung ke tim {activeInvite.sender.name} (
-                        {activeInvite.competition.title}). Status Open to Collaborate otomatis dinonaktifkan.
+                        Anda telah bergabung ke tim {invitationResult.invite.sender?.name} (
+                        {invitationResult.invite.competition?.title}). Status Open to Collaborate otomatis dinonaktifkan.
                       </div>
                     </div>
-                  ) : (
+                  ) : invitationResult?.status === "rejected" ? (
                     <div className="mt-4 p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-600 text-xs">
                       <div className="font-bold flex items-center gap-1">
                         <X className="w-3.5 h-3.5" /> Undangan Ditolak
                       </div>
                       <div className="text-[11px] text-gray-500 mt-0.5">
-                        Undangan dari {activeInvite.sender.name} telah diarsipkan.
+                        Undangan dari {invitationResult.invite.sender?.name} telah diarsipkan.
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-4 p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-600 text-xs">
+                      <div className="font-bold">Belum ada undangan baru</div>
+                      <div className="text-[11px] text-gray-500 mt-0.5">
+                        Aktifkan Open to Collaborate agar ketua tim lain bisa mengundangmu.
                       </div>
                     </div>
                   )}
+                  {inviteActionMsg && (
+                    <p className="text-[11px] font-semibold text-[#DC2626] mt-2">{inviteActionMsg}</p>
+                  )}
                 </div>
 
-                {invitationStatus === "pending" && (
+                {activeInvite && (
                   <div className="flex items-center gap-2.5 pt-3 mt-4">
                     <button
                       type="button"
-                      onClick={handleAcceptInvite}
+                      onClick={() => handleRespondInvite("accepted")}
                       className="bg-[#D89201] hover:bg-[#FEC008] text-[#0C0C20] font-bold text-xs py-2 px-5 rounded-full flex-1 text-center transition-colors cursor-pointer"
                     >
                       Terima
                     </button>
                     <button
                       type="button"
-                      onClick={handleRejectInvite}
+                      onClick={() => handleRespondInvite("rejected")}
                       className="bg-gray-100 hover:bg-gray-200 text-gray-600 font-medium text-xs py-2 px-5 rounded-full flex-1 text-center transition-colors cursor-pointer"
                     >
                       Tolak
@@ -602,44 +507,73 @@ export default function DashboardPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <article className="bg-white rounded-[24px] p-5 sm:p-6 border border-gray-100 shadow-sm flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 bg-orange-50 text-orange-600 border border-orange-100 text-[10px] font-bold px-2.5 py-1 rounded-full">
-                      <Flame className="w-3 h-3 text-orange-500 fill-orange-500" />
-                      Urgensi Tinggi
-                    </span>
-                    <span className="inline-flex items-center gap-1 bg-[#FEE2E2] text-[#DC2626] border border-red-200 text-[10px] font-bold px-2.5 py-1 rounded-full animate-pulse">
-                      <Hourglass className="w-3 h-3" />
-                      Sisa {urgentComp.daysRemaining} Hari!
-                    </span>
+                {urgentComp ? (
+                  <>
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 bg-orange-50 text-orange-600 border border-orange-100 text-[10px] font-bold px-2.5 py-1 rounded-full">
+                          <Flame className="w-3 h-3 text-orange-500 fill-orange-500" />
+                          {urgentComp.isUrgent ? "Urgensi Tinggi" : "Lomba Tersimpan"}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full border ${
+                            urgentComp.isUrgent
+                              ? "bg-[#FEE2E2] text-[#DC2626] border-red-200 animate-pulse"
+                              : "bg-amber-50 text-amber-700 border-amber-200"
+                          }`}
+                        >
+                          <Hourglass className="w-3 h-3" />
+                          {getCountdownLabel(urgentComp)}!
+                        </span>
+                      </div>
+
+                      <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-3.5 mb-1 line-clamp-1">
+                        {urgentComp.organizer}
+                      </div>
+
+                      <h3 className="text-sm font-bold text-[#0C0C20] leading-snug">
+                        {urgentComp.title}
+                      </h3>
+
+                      <div className="text-xs text-gray-500 mt-2 flex items-center">
+                        <span>Formasi Tim:</span>
+                        <span className="bg-rose-50 text-rose-600 border border-rose-100 px-2 py-0.5 rounded-full text-[10px] font-semibold ml-1.5">
+                          {urgentComp.teamSizeMin}–{urgentComp.teamSizeMax} Orang
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-gray-100 mt-4">
+                      <span className="text-[11px] text-gray-400">Tingkat {urgentComp.level}</span>
+                      <Link
+                        href={`/competition/${urgentComp.id}`}
+                        className="text-xs font-bold text-[#0C0C20] hover:text-[#D89201] flex items-center gap-1 transition-colors"
+                      >
+                        <span>Buka Detail Lomba</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-col justify-between h-full gap-4">
+                    <div>
+                      <span className="inline-flex items-center gap-1 bg-orange-50 text-orange-600 border border-orange-100 text-[10px] font-bold px-2.5 py-1 rounded-full">
+                        <Flame className="w-3 h-3 text-orange-500 fill-orange-500" />
+                        Deadline Terdekat
+                      </span>
+                      <p className="text-xs text-gray-500 mt-3 leading-relaxed">
+                        Tidak ada lomba mendesak (&lt; 3 hari) maupun lomba tersimpan yang masih aktif.
+                      </p>
+                    </div>
+                    <Link
+                      href="/competition"
+                      className="text-xs font-bold text-[#0C0C20] hover:text-[#D89201] flex items-center gap-1 transition-colors"
+                    >
+                      <span>Cari Lomba Aktif</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </Link>
                   </div>
-
-                  <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-3.5 mb-1 line-clamp-1">
-                    {urgentComp.organizer}
-                  </div>
-
-                  <h3 className="text-sm font-bold text-[#0C0C20] leading-snug">
-                    {urgentComp.title}
-                  </h3>
-
-                  <div className="text-xs text-gray-500 mt-2 flex items-center">
-                    <span>Status Tim:</span>
-                    <span className="bg-rose-50 text-rose-600 border border-rose-100 px-2 py-0.5 rounded-full text-[10px] font-semibold ml-1.5">
-                      {urgentComp.neededRoleLabel}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-gray-100 mt-4">
-                  <span className="text-[11px] text-gray-400">{urgentComp.level}</span>
-                  <Link
-                    href={`/competition/${urgentComp.id || 1}`}
-                    className="text-xs font-bold text-[#0C0C20] hover:text-[#D89201] flex items-center gap-1 transition-colors"
-                  >
-                    <span>Buka Detail Lomba</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
+                )}
               </article>
 
               <article className="bg-white rounded-[24px] p-5 sm:p-6 border border-gray-100 shadow-sm flex flex-col justify-between">
@@ -654,58 +588,72 @@ export default function DashboardPage() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2.5 mt-3">
-                    <div className="w-9 h-9 rounded-full overflow-hidden bg-gray-200 shrink-0">
-                      <img
-                        src={recommendedPeer.avatarUrl}
-                        alt={recommendedPeer.name}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold text-[#0C0C20]">
-                        {recommendedPeer.name}
-                      </div>
-                      <div className="text-[10px] text-gray-400">
-                        {recommendedPeer.faculty}
-                      </div>
-                      <div className="text-[10px] text-gray-600 font-medium flex items-center gap-1 mt-0.5">
-                        <span className="text-amber-500">
-                          ★ = {Number(recommendedPeer.reputationScore).toFixed(1)}
-                        </span>
-                        <span className="text-gray-400">
-                          ({recommendedPeer.completedCompetitionsCount} Lomba)
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5 mt-3">
-                    {recommendedPeer.skills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="bg-[#FEDC8A] text-[#0C0C20] text-[10px] font-bold px-2.5 py-0.5 rounded-full"
+                  {recommendedPeer ? (
+                    <>
+                      <Link
+                        href={`/profil/${recommendedPeer.id}`}
+                        className="flex items-center gap-2.5 mt-3"
                       >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
+                        <div className="w-9 h-9 rounded-full overflow-hidden bg-gray-200 shrink-0">
+                          <img
+                            src={recommendedPeer.avatarUrl || FALLBACK_AVATAR}
+                            alt={recommendedPeer.name}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-[#0C0C20]">
+                            {recommendedPeer.name}
+                          </div>
+                          <div className="text-[10px] text-gray-400">
+                            {recommendedPeer.faculty}
+                            {recommendedPeer.major ? ` • ${recommendedPeer.major}` : ""}
+                          </div>
+                          <div className="text-[10px] text-gray-600 font-medium flex items-center gap-1 mt-0.5">
+                            <span className="text-amber-500">
+                              ★ = {formatRating(recommendedPeer.reputationScore)}
+                            </span>
+                            <span className="text-gray-400">
+                              ({recommendedPeer.roleTitle || "Mahasiswa"})
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
+
+                      <div className="flex flex-wrap gap-1.5 mt-3">
+                        {(recommendedPeer.skills || []).slice(0, 3).map((skill) => (
+                          <span
+                            key={skill}
+                            className="bg-[#FEDC8A] text-[#0C0C20] text-[10px] font-bold px-2.5 py-0.5 rounded-full"
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-xs text-gray-500 mt-3 leading-relaxed">
+                      Belum ada mahasiswa Open to Collaborate yang bisa direkomendasikan.
+                    </p>
+                  )}
                 </div>
 
-                <div className="mt-3.5">
-                  <button
-                    type="button"
-                    onClick={handleInviteRecommendedPeer}
-                    className={`w-full font-bold text-xs py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                      isInviteSent
-                        ? "bg-gray-100 text-gray-500 cursor-default"
-                        : "bg-[#0C0C20] hover:bg-gray-800 text-white"
-                    }`}
-                  >
-                    <UserPlus className="w-3.5 h-3.5" />
-                    <span>{isInviteSent ? "Undangan Terkirim ✓" : "Undang ke Tim"}</span>
-                  </button>
-                </div>
+                {recommendedPeer && (
+                  <div className="mt-3.5">
+                    <button
+                      type="button"
+                      onClick={() => !isInviteSent && setIsInviteModalOpen(true)}
+                      className={`w-full font-bold text-xs py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                        isInviteSent
+                          ? "bg-gray-100 text-gray-500 cursor-default"
+                          : "bg-[#0C0C20] hover:bg-gray-800 text-white"
+                      }`}
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>{isInviteSent ? "Undangan Terkirim ✓" : "Undang ke Tim"}</span>
+                    </button>
+                  </div>
+                )}
               </article>
             </div>
           </div>
@@ -722,17 +670,23 @@ export default function DashboardPage() {
                 </span>
               </div>
 
-              <div className="flex items-center justify-between pt-2">
+              <Link
+                href="/competition/tersimpan"
+                title="Lihat daftar lomba tersimpan"
+                className="flex items-center justify-between pt-2 group"
+              >
                 <div>
                   <div className="text-3xl font-extrabold text-[#0C0C20] tracking-tight">
                     {metrics.savedCompetitionsCount}
                   </div>
-                  <div className="text-xs text-gray-500 mt-0.5">Lomba Tersimpan</div>
+                  <div className="text-xs text-gray-500 mt-0.5 group-hover:text-[#D89201] transition-colors">
+                    Lomba Tersimpan ↗
+                  </div>
                 </div>
                 <div className="w-10 h-10 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-400">
                   <Bookmark className="w-4 h-4 text-gray-500" />
                 </div>
-              </div>
+              </Link>
 
               <div className="border-t border-gray-100" />
 
@@ -759,7 +713,7 @@ export default function DashboardPage() {
                 <div>
                   <div className="flex items-center">
                     <span className="text-3xl font-extrabold text-[#0C0C20] tracking-tight">
-                      {Number(metrics.reputationScore).toFixed(1)}
+                      {formatRating(metrics.reputationScore)}
                     </span>
                     <span className="text-amber-400 text-xl font-bold ml-1">★</span>
                   </div>
@@ -774,8 +728,10 @@ export default function DashboardPage() {
 
               <div className="flex items-center justify-between pt-1">
                 <div>
-                  <div className="text-3xl font-extrabold text-[#0C0C20] tracking-tight">98%</div>
-                  <div className="text-xs text-gray-500 mt-0.5">Review Positif Tim</div>
+                  <div className="text-3xl font-extrabold text-[#0C0C20] tracking-tight">
+                    {metrics.reviewsCount}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-0.5">Rapor Kolaborasi Diterima</div>
                 </div>
                 <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-500">
                   <ShieldCheck className="w-4 h-4 text-emerald-500" />
@@ -789,6 +745,13 @@ export default function DashboardPage() {
               </h3>
               <p className="text-xs text-[#0C0C20]/80 leading-relaxed mb-5">
                 Bantu jaga ekosistem mahasiswa bebas free-rider dengan ulasan sejawat yang jujur.
+                {metrics.pendingReviewsCount > 0 && (
+                  <>
+                    {" "}
+                    <strong>{metrics.pendingReviewsCount} rekan setim</strong> menunggu
+                    penilaianmu.
+                  </>
+                )}
               </p>
 
               <button
@@ -803,111 +766,23 @@ export default function DashboardPage() {
         </div>
       </main>
 
-      {isReviewModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-gray-100">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-extrabold text-[#0C0C20]">
-                Form Rapor Kolaborasi (Peer Review)
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsReviewModalOpen(false)}
-                className="text-gray-400 hover:text-[#0C0C20] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      <ReviewModal
+        open={isReviewModalOpen}
+        teammates={teammates}
+        onClose={() => setIsReviewModalOpen(false)}
+        onSubmitted={() => {
+          loadTeammates();
+          loadOverview();
+        }}
+      />
 
-            <form onSubmit={handleSubmitPeerReview} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-[#0C0C20] mb-1.5">
-                  Pilih Rekan Tim
-                </label>
-                <select
-                  value={selectedTeammateId}
-                  onChange={(e) => setSelectedTeammateId(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-xs text-[#0C0C20] focus:outline-none focus:border-[#D89201]"
-                >
-                  {teammates.length > 0 ? (
-                    teammates.map((item) => (
-                      <option
-                        key={item.invitationId}
-                        value={String(item.teammate?.id)}
-                      >
-                        {item.teammate?.name} — {item.competition?.title}
-                      </option>
-                    ))
-                  ) : (
-                    <option value={String(recommendedPeer.id)}>
-                      {recommendedPeer.name} ({recommendedPeer.faculty})
-                    </option>
-                  )}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#0C0C20] mb-1.5">
-                  Rating Kontribusi (1 - 5 Bintang)
-                </label>
-                <div className="flex items-center gap-2">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setReviewRating(star)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
-                        reviewRating >= star
-                          ? "bg-[#FEDC8A] border-[#D89201] text-[#0C0C20]"
-                          : "bg-gray-50 border-gray-200 text-gray-400"
-                      }`}
-                    >
-                      ★ {star}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#0C0C20] mb-1.5">
-                  Ulasan Kinerja &amp; Komitmen
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  value={reviewComment}
-                  onChange={(e) => setReviewComment(e.target.value)}
-                  placeholder="Tuliskan ulasan objektif mengenai kontribusi rekan tim selama kompetisi..."
-                  className="w-full rounded-xl border border-gray-200 p-3 text-xs text-[#0C0C20] focus:outline-none focus:border-[#D89201]"
-                />
-              </div>
-
-              {reviewFeedback && (
-                <p className="text-xs font-semibold text-[#D89201]">
-                  {reviewFeedback}
-                </p>
-              )}
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsReviewModalOpen(false)}
-                  className="px-4 py-2 rounded-full text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingReview}
-                  className="px-5 py-2 rounded-full text-xs font-bold text-[#0C0C20] bg-[#D89201] hover:bg-[#FEC008] disabled:opacity-60 cursor-pointer"
-                >
-                  {isSubmittingReview ? "Menyimpan..." : "Kirim Rapor"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <InviteModal
+        open={isInviteModalOpen}
+        receiver={recommendedPeer}
+        defaultCompetitionId={urgentComp?.id}
+        onClose={() => setIsInviteModalOpen(false)}
+        onSent={() => setIsInviteSent(true)}
+      />
 
       <footer className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 text-xs text-gray-400 text-center sm:text-left border-t border-gray-200/50 mt-6">
         © 2026 SobatPodium. Platform Agregator Kompetisi Mahasiswa Indonesia

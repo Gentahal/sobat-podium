@@ -1,4 +1,4 @@
-export default function InlineErrorState({ onRetry }) {
+export default function InlineErrorState({ onRetry, message }) {
   return (
     <div className="bg-white rounded-3xl border border-[#E5E7EB] shadow-sm p-10 text-center flex flex-col items-center justify-center py-16 col-span-1 md:col-span-2">
       <div className="w-16 h-16 rounded-full bg-[#FEE2E2] flex items-center justify-center mb-5">
@@ -20,9 +20,9 @@ export default function InlineErrorState({ onRetry }) {
         Gagal Memuat Daftar Lomba
       </h3>
       <p className="text-sm text-[#6B7280] max-w-md mx-auto mb-8 leading-relaxed">
-        Terjadi kendala saat menyinkronkan data kompetisi dari{" "}
-        <code className="text-[#DC2626]">/public/data/lomba.json</code>. Mohon
-        periksa koneksi internet kampus Anda atau coba muat ulang.
+        {message || "Terjadi kendala saat menyinkronkan data kompetisi"} dari{" "}
+        <code className="text-[#DC2626]">GET /api/lomba</code>. Mohon pastikan
+        server backend berjalan atau coba muat ulang.
       </p>
       <div className="flex flex-wrap justify-center gap-3">
         <button

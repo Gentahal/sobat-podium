@@ -9,6 +9,7 @@ export default function TeamDetailSection({
   candidates = [],
   title = "Mahasiswa Siap Diajak",
   totalAvailable = "18 Tersedia",
+  totalCount = 320,
   onInvite,
   onViewProfile,
 }) {
@@ -46,7 +47,7 @@ export default function TeamDetailSection({
       {/* Molecule: Pagination Footer */}
       <TeamPagination
         currentCount={filteredCandidates.length}
-        totalCount={320}
+        totalCount={totalCount}
       />
     </section>
   );

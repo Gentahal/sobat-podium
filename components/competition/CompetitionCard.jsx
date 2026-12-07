@@ -9,11 +9,14 @@ export default function CompetitionCard({ competition }) {
     daysLeft,
     rolesNeeded,
     takPoints,
+    level,
     prize,
-    id, // Asumsikan ada id di objek competition untuk URL dinamis
+    countdownLabel,
+    id,
   } = competition;
 
-  const urgent = daysLeft <= 7;
+  const urgent =
+    typeof competition.urgent === "boolean" ? competition.urgent : daysLeft <= 7;
 
   return (
     <article className="rounded-3xl border border-[#E5E7EB] bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6 flex flex-col h-full">
@@ -30,7 +33,8 @@ export default function CompetitionCard({ competition }) {
           }`}
         >
           <span aria-hidden="true">{urgent ? "⏳" : "📅"}</span>
-          Sisa {daysLeft} Hari{urgent && "!"}
+          {countdownLabel || `Sisa ${daysLeft} Hari`}
+          {urgent && "!"}
         </span>
       </div>
 
@@ -63,7 +67,8 @@ export default function CompetitionCard({ competition }) {
       {/* Footer */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
         <span className="rounded-lg bg-[#EEF0FF] px-3 py-1.5 font-bold text-[#7A5200]">
-          <span aria-hidden="true">🥇</span> {takPoints} Poin TAK
+          <span aria-hidden="true">🥇</span>{" "}
+          {takPoints ? `${takPoints} Poin TAK` : `Tingkat ${level || "Nasional"}`}
         </span>
         <span className="size-1 rounded-full bg-[#6B7280]" aria-hidden="true" />
         <span className="font-medium text-[#6B7280]">Hadiah {prize}</span>

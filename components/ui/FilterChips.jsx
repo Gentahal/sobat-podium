@@ -1,9 +1,14 @@
 import { filterOptions } from "@/data/competitionData"; // Sesuaikan path alias
 
-export default function FilterChips({ activeFilter, onFilterChange }) {
+export default function FilterChips({
+  activeFilter,
+  onFilterChange,
+  options = filterOptions,
+  counts = {},
+}) {
   return (
     <div className="flex flex-wrap items-center gap-2.5 mb-2">
-      {filterOptions.map((option) => {
+      {options.map((option) => {
         const isUrgent = option.includes("Mendesak");
         const isActive = activeFilter === option;
 
@@ -25,6 +30,9 @@ export default function FilterChips({ activeFilter, onFilterChange }) {
           >
             {isUrgent && <span aria-hidden="true">🔥</span>}
             {option}
+            {typeof counts[option] === "number" && (
+              <span className="opacity-60">({counts[option]})</span>
+            )}
           </button>
         );
       })}

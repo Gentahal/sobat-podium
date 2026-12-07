@@ -6,10 +6,10 @@ import { usePathname } from "next/navigation";
 import { SobatPodiumLogo } from "@/components/icons/AuthIcons";
 import {
   AUTH_CHANGE_EVENT,
-  getCurrentUserId,
+  authApi,
   getStoredUser,
   invitationsApi,
-  profilApi,
+  isAuthenticated,
 } from "@/lib/api";
 
 const LINKS = [
@@ -43,21 +43,19 @@ export default function Navbar({
     window.addEventListener(AUTH_CHANGE_EVENT, syncFromStorage);
     window.addEventListener("storage", syncFromStorage);
 
-    const userId = getCurrentUserId();
-
-    if (!getStoredUser()) {
-      profilApi
-        .getProfile(userId)
-        .then((profile) => {
-          if (isMounted && profile) {
-            setUser(profile);
-          }
-        })
-        .catch(() => {});
+    if (!isAuthenticated()) {
+      return () => {
+        isMounted = false;
+        window.removeEventListener(AUTH_CHANGE_EVENT, syncFromStorage);
+        window.removeEventListener("storage", syncFromStorage);
+      };
     }
 
+    // Sinkronkan data sesi (GET /auth/me) agar avatar & status selalu terbaru
+    authApi.getMe().catch(() => {});
+
     invitationsApi
-      .getInbox(userId)
+      .getInbox("pending")
       .then((res) => {
         if (isMounted && typeof res?.summary?.pendingIncomingCount === "number") {
           setLiveInboxCount(res.summary.pendingIncomingCount);

@@ -9,14 +9,29 @@ import RoleCard from "../molecules/RoleCard";
  * Handles the specification form: Team Name, Target Competition & Division,
  * Open Role Requirements, and Formal Invitation Preview.
  */
+const DEFAULT_COMPETITION_OPTIONS = [
+  {
+    value: "GEMASTIK XVII: Divisi UX Design (Puspresnas)",
+    label: "GEMASTIK XVII: Divisi UX Design (Puspresnas)",
+  },
+  {
+    value: "PKM-KC 2026: Karsa Cipta Inovasi",
+    label: "PKM-KC 2026: Karsa Cipta Inovasi",
+  },
+];
+
 export default function RecruitmentForm({
   teamName: initialTeamName = "Tim UX Nusantara",
   competition: initialCompetition = "GEMASTIK XVII: Divisi UX Design (Puspresnas)",
+  competitionOptions = DEFAULT_COMPETITION_OPTIONS,
   onFormChange,
   className = "",
 }) {
   const [teamName, setTeamName] = useState(initialTeamName);
   const [competition, setCompetition] = useState(initialCompetition);
+  const labelOf = (value) =>
+    competitionOptions.find((o) => String(o.value) === String(value))?.label ||
+    value;
   const [roles, setRoles] = useState({
     hacker: true,
     hustler: true,
@@ -24,51 +39,42 @@ export default function RecruitmentForm({
 
   const [isEditingMessage, setIsEditingMessage] = useState(false);
   const [inviteMessage, setInviteMessage] = useState(
-    `"Halo Rekan! Berdasarkan portfolio dan riwayat kompetisimu di SobatPodium, saya mengundangmu untuk bergabung dalam ${teamName} pada cabang ${competition}. Jadwal sprint mingguan fleksibel dan target podium juara 1 nasional. Mari berkolaborasi!"`
+    `"Halo Rekan! Berdasarkan portfolio dan riwayat kompetisimu di SobatPodium, saya mengundangmu untuk bergabung dalam ${teamName} pada cabang ${labelOf(initialCompetition)}. Jadwal sprint mingguan fleksibel dan target podium juara 1 nasional. Mari berkolaborasi!"`
   );
+
+  const emit = (patch) =>
+    onFormChange?.({
+      teamName,
+      competition,
+      roles,
+      message: inviteMessage,
+      ...patch,
+    });
 
   const toggleRole = (roleKey) => {
     const updated = { ...roles, [roleKey]: !roles[roleKey] };
     setRoles(updated);
-    onFormChange?.({ teamName, competition, roles: updated });
+    emit({ roles: updated });
   };
 
   const handleTeamNameChange = (e) => {
     const val = e.target.value;
     setTeamName(val);
-    onFormChange?.({ teamName: val, competition, roles });
+    emit({ teamName: val });
   };
 
   const handleCompetitionChange = (e) => {
     const val = e.target.value;
     setCompetition(val);
-    onFormChange?.({ teamName, competition: val, roles });
+    emit({ competition: val });
+  };
+
+  const handleMessageChange = (e) => {
+    setInviteMessage(e.target.value);
+    emit({ message: e.target.value });
   };
 
   const selectedRolesCount = Object.values(roles).filter(Boolean).length;
-
-  const competitionOptions = [
-    {
-      value: "GEMASTIK XVII: Divisi UX Design (Puspresnas)",
-      label: "GEMASTIK XVII: Divisi UX Design (Puspresnas)",
-    },
-    {
-      value: "GEMASTIK XVII: Divisi Software Development",
-      label: "GEMASTIK XVII: Divisi Software Development",
-    },
-    {
-      value: "GEMASTIK XVII: Divisi Data Mining",
-      label: "GEMASTIK XVII: Divisi Data Mining",
-    },
-    {
-      value: "PKM-KC 2026: Karsa Cipta Inovasi",
-      label: "PKM-KC 2026: Karsa Cipta Inovasi",
-    },
-    {
-      value: "LIDM 2026: Inovasi Pembelajaran Digital",
-      label: "LIDM 2026: Inovasi Pembelajaran Digital",
-    },
-  ];
 
   return (
     <section
@@ -169,7 +175,7 @@ export default function RecruitmentForm({
             <textarea
               rows={4}
               value={inviteMessage}
-              onChange={(e) => setInviteMessage(e.target.value)}
+              onChange={handleMessageChange}
               className="w-full bg-white border border-gray-300 rounded-xl p-3 text-xs sm:text-sm text-gray-700 italic focus:outline-none focus:ring-2 focus:ring-[#D89201]/50"
             />
           ) : (

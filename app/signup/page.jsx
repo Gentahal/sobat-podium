@@ -65,8 +65,8 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (password.length < 6) {
-      setErrorMessage("Kata sandi minimal 6 karakter.");
+    if (password.length < 8) {
+      setErrorMessage("Kata sandi minimal 8 karakter.");
       return;
     }
 
@@ -90,18 +90,18 @@ export default function RegisterPage() {
         skills: selectedSkills,
       });
 
-      const createdUserId = res?.user?.id;
-      if (createdUserId) {
+      if (res?.user?.id) {
         const portfolioLinks = {};
         if (githubUrl.trim()) portfolioLinks.github = githubUrl.trim();
         if (behanceUrl.trim()) portfolioLinks.behance = behanceUrl.trim();
         if (linkedinUrl.trim()) portfolioLinks.linkedin = linkedinUrl.trim();
 
+        // Token sudah tersimpan dari signup → endpoint /profil/me bisa langsung dipakai
         if (Object.keys(portfolioLinks).length > 0) {
-          await profilApi.updatePortfolio(createdUserId, portfolioLinks).catch(() => {});
+          await profilApi.updatePortfolio(portfolioLinks).catch(() => {});
         }
         if (!openToCollab) {
-          await profilApi.toggleAvailability(createdUserId, false).catch(() => {});
+          await profilApi.toggleAvailability(false).catch(() => {});
         }
       }
 
