@@ -12,26 +12,34 @@ import {
 } from "@/components/icons/AuthIcons";
 import { authApi, profilApi } from "@/lib/api";
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function FieldError({ message }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="mt-1 text-[11px] font-medium text-red-500">
+      {message}
+    </p>
+  );
+}
+
 export default function RegisterPage() {
   const router = useRouter();
   // Form State
-  const [fullName, setFullName] = useState("Daniartha Wikus Nugroho");
-  const [email, setEmail] = useState("daniarthawikus@student.telkomuniversity.ac.id");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
   const [faculty, setFaculty] = useState("Fakultas Informatika");
-  const [major, setMajor] = useState("S1 Rekayasa Perangkat Lunak");
+  const [major, setMajor] = useState("");
   const [role, setRole] = useState("hipster"); // hipster | hacker | hustler
-  const [password, setPassword] = useState("rahasia12");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [openToCollab, setOpenToCollab] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
 
   // Selected Skills State (Max 5)
-  const [selectedSkills, setSelectedSkills] = useState([
-    "UI/UX Design",
-    "Figma",
-    "Illustrator",
-  ]);
+  const [selectedSkills, setSelectedSkills] = useState([]);
 
   const availableSkills = [
     "UI/UX Design",
@@ -63,10 +71,40 @@ export default function RegisterPage() {
     }
   };
 
+  // FR-1: validasi sisi klien → Inline Error Message per field
+  const validate = () => {
+    const errs = {};
+    if (fullName.trim().length < 2) errs.name = "Nama lengkap minimal 2 karakter.";
+    if (!email.trim()) errs.email = "Email wajib diisi.";
+    else if (!EMAIL_PATTERN.test(email.trim()))
+      errs.email = "Format email tidak valid, contoh: nama@student.ac.id";
+    if (!major.trim()) errs.major = "Program studi wajib diisi.";
+    if (password.length < 8) errs.password = "Kata sandi minimal 8 karakter.";
+    else if (!/[A-Za-z]/.test(password) || !/\d/.test(password))
+      errs.password = "Kata sandi harus kombinasi huruf dan angka.";
+    const domainRules = [
+      ["github", githubUrl, "github.com"],
+      ["behance", behanceUrl, "behance.net"],
+      ["linkedin", linkedinUrl, "linkedin.com"],
+    ];
+    domainRules.forEach(([key, url, domain]) => {
+      if (!url.trim()) return;
+      try {
+        const host = new URL(url.trim()).hostname.replace(/^www\./, "");
+        if (host !== domain) errs[key] = `Tautan harus dari domain ${domain}`;
+      } catch {
+        errs[key] = "Format URL tidak valid (awali dengan https://)";
+      }
+    });
+    return errs;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (password.length < 8) {
-      setErrorMessage("Kata sandi minimal 8 karakter.");
+    const errs = validate();
+    setFieldErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      setErrorMessage("Periksa kembali kolom yang ditandai merah.");
       return;
     }
 
@@ -107,6 +145,7 @@ export default function RegisterPage() {
 
       router.push("/dashboard");
     } catch (err) {
+      setFieldErrors(err?.fieldErrors || {});
       setErrorMessage(err?.message || "Gagal mendaftarkan akun baru.");
     } finally {
       setIsSubmitting(false);
@@ -136,7 +175,7 @@ export default function RegisterPage() {
           {/* Left Column (5 Cols): Bento Cards Stack */}
           <div className="lg:col-span-5 space-y-5">
             {/* Bento Card 1: Dark Anti-Free Rider Card */}
-            <section className="bg-[#0C0C20] rounded-[24px] p-6 text-white shadow-sm relative overflow-hidden">
+            <section className="bg-[#0C0C20] rounded-[24px] p-6 text-white shadow-sm relative overflow-clip">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1A1A32] border border-[#2D2D4D] text-[#FEDC8A] text-[11px] font-semibold tracking-wide mb-3">
                 <span>🛡️</span> EKOSISTEM ANTI-FREE RIDER
               </div>
@@ -375,7 +414,7 @@ export default function RegisterPage() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {/* Row 1: Nama Lengkap & Email Kampus */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -392,9 +431,11 @@ export default function RegisterPage() {
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Nama Lengkap Anda"
                       required
-                      className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-[#0C0C20] focus:outline-none focus:border-[#D89201] focus:ring-2 focus:ring-[#D89201]/20 transition-all"
+                      aria-invalid={Boolean(fieldErrors.name)}
+                      className={`w-full pl-9 pr-4 py-2.5 rounded-xl border ${fieldErrors.name ? "border-red-400" : "border-gray-200"} text-xs sm:text-sm text-[#0C0C20] focus:outline-none focus:border-[#D89201] focus:ring-2 focus:ring-[#D89201]/20 transition-all`}
                     />
                   </div>
+                  <FieldError message={fieldErrors.name} />
                 </div>
 
                 <div>
@@ -411,9 +452,11 @@ export default function RegisterPage() {
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="nama@student.kampus.ac.id"
                       required
-                      className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-[#0C0C20] focus:outline-none focus:border-[#D89201] focus:ring-2 focus:ring-[#D89201]/20 transition-all"
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      className={`w-full pl-9 pr-4 py-2.5 rounded-xl border ${fieldErrors.email ? "border-red-400" : "border-gray-200"} text-xs sm:text-sm text-[#0C0C20] focus:outline-none focus:border-[#D89201] focus:ring-2 focus:ring-[#D89201]/20 transition-all`}
                     />
                   </div>
+                  <FieldError message={fieldErrors.email} />
                   <p className="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
                     <span>ℹ</span> Gunakan domain .ac.id atau email resmi
                   </p>
@@ -465,9 +508,11 @@ export default function RegisterPage() {
                         onChange={(e) => setMajor(e.target.value)}
                         placeholder="Contoh: S1 Informatika"
                         required
+                        aria-invalid={Boolean(fieldErrors.major)}
                         className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-[#0C0C20] focus:outline-none focus:border-[#D89201] focus:ring-2 focus:ring-[#D89201]/20 transition-all"
                       />
                     </div>
+                    <FieldError message={fieldErrors.major} />
                   </div>
                 </div>
 
@@ -609,9 +654,7 @@ export default function RegisterPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        setGithubUrl(
-                          githubUrl ? "" : "https://github.com/daniarthawikus"
-                        )
+                        setGithubUrl(githubUrl ? "" : "https://github.com/")
                       }
                       className="px-3.5 py-1.5 my-1 mr-1 text-[11px] font-bold rounded-lg bg-gray-100 hover:bg-gray-200 text-[#0C0C20] transition-colors cursor-pointer"
                     >
@@ -632,9 +675,7 @@ export default function RegisterPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        setBehanceUrl(
-                          behanceUrl ? "" : "https://behance.net/daniarthawikus"
-                        )
+                        setBehanceUrl(behanceUrl ? "" : "https://behance.net/")
                       }
                       className="px-3.5 py-1.5 my-1 mr-1 text-[11px] font-bold rounded-lg bg-gray-100 hover:bg-gray-200 text-[#0C0C20] transition-colors cursor-pointer"
                     >
@@ -655,15 +696,20 @@ export default function RegisterPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        setLinkedinUrl(
-                          linkedinUrl ? "" : "https://linkedin.com/in/daniarthawikus"
-                        )
+                        setLinkedinUrl(linkedinUrl ? "" : "https://linkedin.com/in/")
                       }
                       className="px-3.5 py-1.5 my-1 mr-1 text-[11px] font-bold rounded-lg bg-gray-100 hover:bg-gray-200 text-[#0C0C20] transition-colors cursor-pointer"
                     >
                       LinkedIn
                     </button>
                   </div>
+                  <FieldError
+                    message={
+                      fieldErrors.github ||
+                      fieldErrors.behance ||
+                      fieldErrors.linkedin
+                    }
+                  />
                 </div>
               </div>
 
@@ -692,6 +738,7 @@ export default function RegisterPage() {
                     {showPassword ? "🙈" : "👁"}
                   </button>
                 </div>
+                <FieldError message={fieldErrors.password} />
                 <p className="text-[11px] text-red-500 font-medium mt-1.5 flex items-center gap-1">
                   <span>⚠️</span>
                   <span>Kata sandi minimal 8 karakter dan kombinasi huruf serta angka.</span>

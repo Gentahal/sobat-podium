@@ -6,6 +6,8 @@ import Link from "next/link";
 import { SobatPodiumLogo, GoogleIcon, GitHubIcon } from "@/components/icons/AuthIcons";
 import { authApi } from "@/lib/api";
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default function LoginPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
@@ -13,16 +15,25 @@ export default function LoginPage() {
   const [password, setPassword] = useState("password123");
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
+
+  // FR-1: validasi sisi klien dengan Inline Error Message per field
+  const validate = () => {
+    const errs = {};
+    if (!email.trim()) errs.email = "Email wajib diisi.";
+    else if (!EMAIL_PATTERN.test(email.trim()))
+      errs.email = "Format email tidak valid, gunakan email aktif Anda.";
+    if (!password) errs.password = "Kata sandi wajib diisi.";
+    return errs;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email) {
-      setError("Format email tidak valid, gunakan email aktif Anda.");
-      return;
-    }
-    if (!password) {
-      setError("Kata sandi wajib diisi.");
+    const errs = validate();
+    setFieldErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      setError("");
       return;
     }
     setError("");
@@ -32,6 +43,7 @@ export default function LoginPage() {
       const next = new URLSearchParams(window.location.search).get("next");
       router.push(next && next.startsWith("/") ? next : "/dashboard");
     } catch (err) {
+      setFieldErrors(err?.fieldErrors || {});
       setError(err?.message || "Email atau password salah.");
     } finally {
       setIsLoading(false);
@@ -56,7 +68,7 @@ export default function LoginPage() {
       <main className="max-w-6xl w-full mx-auto my-auto py-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Left Column: Dark Bento Card (Showcase & Social Proof) */}
-          <section className="lg:col-span-7 bg-[#0C0C20] rounded-[28px] p-7 sm:p-9 md:p-10 text-white flex flex-col justify-between shadow-lg relative overflow-hidden">
+          <section className="lg:col-span-7 bg-[#0C0C20] rounded-[28px] p-7 sm:p-9 md:p-10 text-white flex flex-col justify-between shadow-lg relative overflow-clip">
             {/* Subtle radial ambient glow */}
             <div className="absolute -top-24 -right-24 w-80 h-80 bg-[#D89201]/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -159,7 +171,7 @@ export default function LoginPage() {
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} noValidate className="space-y-4">
                 {/* Field: Email */}
                 <div>
                   <label
@@ -172,11 +184,21 @@ export default function LoginPage() {
                     id="email"
                     type="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                    }}
                     placeholder="Masukkan Email"
                     required
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-[#0C0C20] placeholder-gray-400 focus:outline-none focus:border-[#D89201] focus:ring-2 focus:ring-[#D89201]/20 transition-all"
+                    aria-invalid={Boolean(fieldErrors.email)}
+                    aria-describedby="email-error"
+                    className={`w-full px-4 py-3 rounded-xl border ${fieldErrors.email ? "border-red-400" : "border-gray-200"} text-sm text-[#0C0C20] placeholder-gray-400 focus:outline-none focus:border-[#D89201] focus:ring-2 focus:ring-[#D89201]/20 transition-all`}
                   />
+                  {fieldErrors.email && (
+                    <p id="email-error" className="mt-1 text-[11px] font-medium text-red-500">
+                      {fieldErrors.email}
+                    </p>
+                  )}
                 </div>
 
                 {/* Field: Password */}
@@ -204,10 +226,15 @@ export default function LoginPage() {
                       id="password"
                       type={showPassword ? "text" : "password"}
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                      }}
                       placeholder="Masukkan Password"
                       required
-                      className="w-full px-4 py-3 pr-24 rounded-xl border border-gray-200 text-sm text-[#0C0C20] placeholder-gray-400 focus:outline-none focus:border-[#D89201] focus:ring-2 focus:ring-[#D89201]/20 transition-all"
+                      aria-invalid={Boolean(fieldErrors.password)}
+                      aria-describedby="password-error"
+                      className={`w-full px-4 py-3 pr-24 rounded-xl border ${fieldErrors.password ? "border-red-400" : "border-gray-200"} text-sm text-[#0C0C20] placeholder-gray-400 focus:outline-none focus:border-[#D89201] focus:ring-2 focus:ring-[#D89201]/20 transition-all`}
                     />
                     <button
                       type="button"
@@ -230,6 +257,11 @@ export default function LoginPage() {
                       {showPassword ? "Sembunyikan" : "Tampilkan"}
                     </button>
                   </div>
+                  {fieldErrors.password && (
+                    <p id="password-error" className="mt-1 text-[11px] font-medium text-red-500">
+                      {fieldErrors.password}
+                    </p>
+                  )}
                 </div>
 
                 {/* Checkbox: Remember Me */}

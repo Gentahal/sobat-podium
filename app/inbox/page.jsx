@@ -15,6 +15,12 @@ import { useAuth } from "@/lib/useAuth";
 
 const FALLBACK_AVATAR = "https://i.pravatar.cc/100?img=5";
 
+const STATUS_LABELS = {
+  pending: "Menunggu",
+  accepted: "Diterima",
+  rejected: "Ditolak",
+};
+
 const STATUS_FILTERS = [
   { value: "", label: "Semua Status" },
   { value: "pending", label: "Menunggu" },
@@ -176,7 +182,7 @@ export default function InboxPage() {
           {/* LEFT COLUMN (Col 1-8) */}
           <div className="lg:col-span-8 space-y-5">
             {/* Hero Banner Card*/}
-            <section className="bg-[#0C0C20] rounded-[28px] p-6 sm:p-8 text-white relative overflow-hidden shadow-sm flex flex-col justify-between">
+            <section className="bg-[#0C0C20] rounded-[28px] p-6 sm:p-8 text-white relative overflow-clip shadow-sm flex flex-col justify-between">
               {/* Efek Glow */}
               <div className="absolute -top-20 -right-20 w-80 h-80 bg-[#D89201]/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -220,8 +226,8 @@ export default function InboxPage() {
                   type="button"
                   onClick={handleToggleAvailability}
                   aria-disabled={availabilityLocked}
-                  className={`w-11 h-6 rounded-full transition-colors relative flex items-center cursor-pointer ${
-                    availabilityLocked ? "opacity-50 " : ""
+                  className={`w-11 h-6 rounded-full transition-colors relative flex items-center ${
+                    availabilityLocked ? "opacity-50 cursor-not-allowed " : "cursor-pointer "
                   }${
                     isAvailable ? "bg-[#10B981]" : "bg-white/20 hover:bg-white/30"
                   }`}
@@ -564,7 +570,7 @@ export default function InboxPage() {
                               : "bg-amber-50 text-amber-700 border border-amber-200"
                           }`}
                         >
-                          {inv.status}
+                          {STATUS_LABELS[inv.status] || inv.status}
                         </span>
                       </div>
 

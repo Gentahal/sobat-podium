@@ -5,7 +5,7 @@ import { formatDate, getCountdownLabel } from "@/lib/api";
 export default function BentoCard({ competition, interestedCount }) {
   if (!competition) {
     return (
-      <section className="lg:col-span-8 bg-[#0C0C20] rounded-[28px] p-7 sm:p-9 md:p-10 shadow-lg relative overflow-hidden animate-pulse">
+      <section className="lg:col-span-8 bg-[#0C0C20] rounded-[28px] p-7 sm:p-9 md:p-10 shadow-lg relative overflow-clip animate-pulse">
         <div className="h-7 w-72 rounded-full bg-white/10 mb-6" />
         <div className="h-10 w-3/4 rounded-xl bg-white/10 mb-4" />
         <div className="h-4 w-full rounded bg-white/10 mb-2" />
@@ -15,7 +15,7 @@ export default function BentoCard({ competition, interestedCount }) {
   }
 
   return (
-    <section className="lg:col-span-8 bg-[#0C0C20] rounded-[28px] p-7 sm:p-9 md:p-10 flex flex-col justify-between shadow-lg relative overflow-hidden">
+    <section className="lg:col-span-8 bg-[#0C0C20] rounded-[28px] p-7 sm:p-9 md:p-10 flex flex-col justify-between shadow-lg relative overflow-clip">
       {/* Subtle radial ambient glow */}
       <div className="absolute -top-24 -right-24 w-80 h-80 bg-[#D89201]/10 rounded-full blur-3xl pointer-events-none" />
 

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { requiredSkills } from "../../../data/competitionDetail";
 import { TeamDetailSection } from "@/components/detail-team";
+import Navbar from "@/components/layout/Navbar";
 import { useAuth } from "@/lib/useAuth";
 import InviteModal from "@/components/modals/InviteModal";
 import {
@@ -72,7 +73,7 @@ function DetailHeroCard({ data, onCreateTeam, isSaved, onToggleSave, isSaving })
   };
 
   return (
-    <section className="bg-[#0C0C20] rounded-[28px] p-7 sm:p-9 md:p-10 flex flex-col justify-between shadow-lg relative overflow-hidden">
+    <section className="bg-[#0C0C20] rounded-[28px] p-7 sm:p-9 md:p-10 flex flex-col justify-between shadow-lg relative overflow-clip">
       {/* Subtle radial ambient glow */}
       <div className="absolute -top-24 -left-24 w-80 h-80 bg-[#D89201]/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -572,6 +573,7 @@ function CompetitionDetailContent({ params }) {
 
   return (
     <div className="min-h-screen w-full max-w-full bg-[#FAFAFA] font-sans pb-16">
+      <Navbar active="competition" />
       <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Top Breadcrumb & Alerts */}
         <DetailBreadcrumb title={currentDetail.title} countdown={countdown} />

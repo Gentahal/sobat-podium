@@ -26,7 +26,7 @@ export default function DarkHeroSection({
   return (
     <section
       aria-label="Formasi Tim"
-      className={`bg-[#0C0C20] rounded-3xl p-6 sm:p-7 text-white shadow-xl relative overflow-hidden border border-gray-800/60 ${className}`}
+      className={`bg-[#0C0C20] rounded-3xl p-6 sm:p-7 text-white shadow-xl relative overflow-clip border border-gray-800/60 ${className}`}
     >
       {/* Background ambient glow effect */}
       <div className="absolute top-0 right-0 -mr-20 -mt-20 w-72 h-72 rounded-full bg-[#D89201]/10 blur-3xl pointer-events-none" />

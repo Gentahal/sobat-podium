@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Menu, X } from "lucide-react";
 import { SobatPodiumLogo } from "@/components/icons/AuthIcons";
 import {
   AUTH_CHANGE_EVENT,
@@ -30,6 +31,7 @@ export default function Navbar({
   const pathname = usePathname();
   const [user, setUser] = useState(null);
   const [liveInboxCount, setLiveInboxCount] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -133,6 +135,19 @@ export default function Navbar({
         </div>
 
         <div className="flex items-center gap-3">
+          {/* Tombol menu khusus mobile: link navigasi utama disembunyikan di < md */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
+            aria-expanded={menuOpen}
+            className="md:hidden relative w-8 h-8 rounded-full border border-[#E5E7EB] flex items-center justify-center text-[#0C0C20] hover:border-[#D89201] transition-colors cursor-pointer"
+          >
+            {menuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            {!menuOpen && badgeCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-500 border-2 border-white" />
+            )}
+          </button>
           <Link
             href="/buat-tim"
             onClick={
@@ -189,6 +204,41 @@ export default function Navbar({
           </Link>
         </div>
       </nav>
+
+      {menuOpen && (
+        <div className="md:hidden mt-2 bg-white shadow-sm border border-[#E5E7EB] rounded-3xl p-3 flex flex-col gap-1">
+          {[...LINKS, { key: "buat-tim", label: "Buat Tim", href: "/buat-tim" }].map(
+            ({ key, label, href }) => {
+              const isActive = pathname === href || pathname?.startsWith(`${href}/`);
+              return (
+                <Link
+                  key={key}
+                  href={href}
+                  onClick={(e) => {
+                    setMenuOpen(false);
+                    if (onNavigate) {
+                      e.preventDefault();
+                      onNavigate(href);
+                    }
+                  }}
+                  className={`flex items-center justify-between px-4 py-2.5 rounded-2xl text-xs transition-colors ${
+                    isActive
+                      ? "bg-[#FEDC8A] font-semibold text-[#0C0C20]"
+                      : "font-medium text-[#6B7280] hover:bg-gray-50 hover:text-[#0C0C20]"
+                  }`}
+                >
+                  {label}
+                  {key === "inbox" && badgeCount > 0 && (
+                    <span className="text-[10px] text-red-500 bg-red-50 rounded-full px-1.5">
+                      {badgeCount}
+                    </span>
+                  )}
+                </Link>
+              );
+            }
+          )}
+        </div>
+      )}
     </header>
   );
 }

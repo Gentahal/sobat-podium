@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { reviewsApi } from "@/lib/api";
+import { useEscapeKey } from "@/lib/useEscapeKey";
 
 export function teammateKey(item) {
   return `${item?.teammate?.id}-${item?.competition?.id}`;
@@ -28,6 +29,7 @@ function ReviewModalContent({ teammates = [], initialKey, onClose, onSubmitted }
   const [comment, setComment] = useState("");
   const [feedback, setFeedback] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  useEscapeKey(onClose);
 
   const selected = reviewable.find((t) => teammateKey(t) === selectedKey);
 

@@ -118,6 +118,31 @@ export default function EditProfilePage() {
       return;
     }
 
+    // NFR Visual Validation: cek domain portofolio sebelum menyimpan apa pun,
+    // supaya profil tidak tersimpan sebagian bila tautan ditolak server.
+    const domainErrors = {};
+    [
+      ["github", githubUrl, "github.com"],
+      ["behance", behanceUrl, "behance.net"],
+      ["linkedin", linkedinUrl, "linkedin.com"],
+      ["website", websiteUrl, null],
+    ].forEach(([key, url, domain]) => {
+      if (!url.trim()) return;
+      try {
+        const host = new URL(url.trim()).hostname.replace(/^www\./, "");
+        if (domain && host !== domain) {
+          domainErrors[`portfolioLinks.${key}`] = `URL harus berasal dari ${domain}`;
+        }
+      } catch {
+        domainErrors[`portfolioLinks.${key}`] = "Format URL tidak valid (awali dengan https://)";
+      }
+    });
+    if (Object.keys(domainErrors).length > 0) {
+      setFieldErrors(domainErrors);
+      setStatusMessage("Periksa kembali tautan portofolio yang ditandai merah.");
+      return;
+    }
+
     // Pertahankan roleTitle detail dari BE bila kelompok peran tidak diganti
     const roleTitle =
       selectedRole && roleGroup(selectedRole) !== roleGroup(originalRoleTitle)

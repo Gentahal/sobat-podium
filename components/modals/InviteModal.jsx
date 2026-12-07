@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { fillInvitationTemplate, invitationsApi } from "@/lib/api";
+import { useEscapeKey } from "@/lib/useEscapeKey";
 
 /**
  * Modal "Undang ke Tim" (US-06).
@@ -34,6 +35,7 @@ function InviteModalContent({
   const [fieldErrors, setFieldErrors] = useState({});
   const [feedback, setFeedback] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  useEscapeKey(onClose);
 
   useEffect(() => {
     let active = true;

@@ -239,7 +239,12 @@ export default function ProfileView({ userId }) {
                 <button
                   type="button"
                   onClick={handleToggleAvailability}
-                  className="mb-3 flex w-full items-center justify-between rounded-full bg-white/10 px-5 py-2.5 text-xs hover:bg-white/15 transition cursor-pointer"
+                  aria-disabled={Boolean(profile.availabilityLocked)}
+                  className={`mb-3 flex w-full items-center justify-between rounded-full bg-white/10 px-5 py-2.5 text-xs transition ${
+                    profile.availabilityLocked
+                      ? "opacity-60 cursor-not-allowed"
+                      : "hover:bg-white/15 cursor-pointer"
+                  }`}
                 >
                   <span className="flex items-center gap-2">
                     <span
@@ -250,7 +255,9 @@ export default function ProfileView({ userId }) {
                     {profile.openToCollaborate ? "Open to Collaborate" : "Not Available"}
                     {profile.availabilityLocked && " 🔒"}
                   </span>
-                  <span className="text-[#FEDC8A] font-semibold">Ubah Status</span>
+                  <span className="text-[#FEDC8A] font-semibold">
+                    {profile.availabilityLocked ? "Terkunci" : "Ubah Status"}
+                  </span>
                 </button>
                 {availabilityMsg && (
                   <p className="mb-3 text-[11px] text-red-300">{availabilityMsg}</p>

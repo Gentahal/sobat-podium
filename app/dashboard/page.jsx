@@ -199,7 +199,10 @@ export default function DashboardPage() {
                     ? "Terkunci: kamu sedang tergabung di tim lomba aktif"
                     : "Ubah status Open to Collaborate"
                 }
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-semibold transition-all cursor-pointer ${
+                aria-disabled={availabilityLocked}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-semibold transition-all ${
+                  availabilityLocked ? "opacity-60 cursor-not-allowed " : "cursor-pointer "
+                }${
                   openToCollaborate
                     ? "bg-[#E6F9F0] border-[#A7F3D0] text-[#10B981]"
                     : "bg-gray-100 border-gray-200 text-gray-500"
@@ -264,7 +267,7 @@ export default function DashboardPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-8 space-y-6">
-            <section className="bg-[#0C0C20] rounded-[28px] p-6 sm:p-8 text-white relative overflow-hidden shadow-sm">
+            <section className="bg-[#0C0C20] rounded-[28px] p-6 sm:p-8 text-white relative overflow-clip shadow-sm">
               <div className="absolute -top-20 -right-20 w-80 h-80 bg-[#D89201]/10 rounded-full blur-3xl pointer-events-none" />
 
               <div className="relative z-10">

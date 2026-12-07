@@ -12,6 +12,7 @@ import {
   unwrapList,
 } from "@/lib/api";
 import { useAuth } from "@/lib/useAuth";
+import { useEscapeKey } from "@/lib/useEscapeKey";
 
 const LEVEL_OPTIONS = ["Internal Kampus", "Regional", "Nasional", "Internasional"];
 
@@ -101,6 +102,7 @@ function CompetitionFormModal({ initial, categories, onClose, onSaved }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [feedback, setFeedback] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  useEscapeKey(onClose);
 
   const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
@@ -379,7 +381,7 @@ export default function ManageCompetitionsPage() {
           </div>
         ) : (
           <>
-            <section className="mt-6 bg-[#0C0C20] rounded-[28px] p-6 sm:p-8 text-white relative overflow-hidden shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <section className="mt-6 bg-[#0C0C20] rounded-[28px] p-6 sm:p-8 text-white relative overflow-clip shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5">
               <div className="absolute -top-20 -right-20 w-80 h-80 bg-[#D89201]/10 rounded-full blur-3xl pointer-events-none" />
               <div className="relative z-10">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/10 text-[#FEDC8A] text-[11px] font-semibold tracking-wide mb-3">
