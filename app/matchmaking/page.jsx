@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import InviteModal from "@/components/modals/InviteModal";
+import AiTeammateMatcher from "@/components/matchmaking/AiTeammateMatcher";
 import {
   formatRating,
   invitationsApi,
@@ -76,7 +77,14 @@ export default function MatchmakingPage() {
   const [pendingInbox, setPendingInbox] = useState(null);
 
   const [inviteTarget, setInviteTarget] = useState(null);
+  // Konteks undangan dari AI Matcher: { role, note }
+  const [inviteContext, setInviteContext] = useState(null);
   const [invitedIds, setInvitedIds] = useState({});
+
+  const openInvite = (candidate, context = null) => {
+    setInviteContext(context);
+    setInviteTarget(candidate);
+  };
 
   // Opsi filter dropdown + metrik pendukung
   useEffect(() => {
@@ -378,6 +386,9 @@ export default function MatchmakingPage() {
               </div>
             </section>
 
+            {/* AI Teammate Matcher (US-05.1) */}
+            <AiTeammateMatcher invitedIds={invitedIds} onInvite={openInvite} />
+
             {/* Header kartu kolaborator */}
             <div className="pt-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
@@ -541,7 +552,7 @@ export default function MatchmakingPage() {
                         <button
                           type="button"
                           disabled={!isOpen || isInvited}
-                          onClick={() => setInviteTarget(student)}
+                          onClick={() => openInvite(student)}
                           className={`w-full font-bold text-xs py-2.5 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:cursor-default ${
                             isInvited
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
@@ -727,7 +738,12 @@ export default function MatchmakingPage() {
       <InviteModal
         open={Boolean(inviteTarget)}
         receiver={inviteTarget}
-        onClose={() => setInviteTarget(null)}
+        defaultRole={inviteContext?.role}
+        messageNote={inviteContext?.note}
+        onClose={() => {
+          setInviteTarget(null);
+          setInviteContext(null);
+        }}
         onSent={() =>
           setInvitedIds((prev) => ({ ...prev, [inviteTarget.id]: true }))
         }

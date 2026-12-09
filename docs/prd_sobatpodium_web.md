@@ -2,7 +2,7 @@
 
 **Nama Proyek:** SobatPodium (Web Version)
 **Deskripsi:** Platform Agregator Kompetisi & Profesional Matchmaking Mahasiswa
-**Draft:** 2.0 (Final with UTS Specs)
+**Draft:** 2.1 (Final + AI Teammate Matcher)
 **Status:** Ready for Review
 
 ## 1. Problem Statement
@@ -15,7 +15,7 @@
 ## 2. Product Goals & Success Metrics
 
 * **Efisiensi Kurasi Informasi:** 100% feed lomba diurutkan berdasarkan tingkat urgensi (*deadline* terdekat) agar tidak ada informasi krusial yang terlewat.
-* **Meningkatkan Keberhasilan Matchmaking:** Pengguna dapat menemukan calon rekan dengan *skill* spesifik (lintas fakultas) dan mengirimkan undangan formal dalam waktu **< 3 menit**.
+* **Meningkatkan Keberhasilan Matchmaking:** Pengguna dapat menemukan calon rekan dengan *skill* spesifik (lintas fakultas) dalam waktu **< 3 menit** — dipercepat dengan **AI Teammate Matcher** yang menerjemahkan kebutuhan bahasa natural menjadi 3–5 kandidat terbaik beserta alasan kecocokan konkret sebelum mengirim undangan formal.
 * **Membangun Ekosistem Terpercaya:** 80% tim yang selesai berkompetisi mengisi "Rapor Kolaborasi" (*Peer Review*) untuk membangun sistem reputasi anti *free rider*.
 * **Mengurangi Hambatan Sosial:** 100% inisiasi komunikasi awal untuk pembentukan tim dilakukan melalui *form template* formal di dalam sistem, bukan via DM media sosial pribadi.
 
@@ -41,6 +41,7 @@
 | **US-03** | Aggregator Feed (**P0**) | Sebagai mahasiswa, saya ingin melihat daftar lomba yang bebas kebisingan agar fokus pada *deadline*. | Tersedia *Quick Filter Chips*. *Card* lomba menampilkan *Countdown Timer* penutupan. | 
 | **US-04** | Skill & Profile (**P0**) | Sebagai mahasiswa, saya ingin memajang keahlian dan link portofolio agar dilirik oleh tim lain. | Profil menampilkan foto, *Skill Tags*, dan *toggle* "Open to Collaborate". | 
 | **US-05** | Matchmaking (**P0**) | Sebagai pengguna, saya ingin memfilter pencarian mahasiswa berdasarkan *skill* atau fakultas. | Ada *search bar* dengan filter *dropdown*. Hasil pencarian menampilkan *Card* Profil. | 
+| **US-05.1** | AI Teammate Matcher + Alasan Kecocokan (**P0**) | Sebagai mahasiswa, saya ingin mengetik kebutuhan rekan tim dalam bahasa natural agar AI merekomendasikan 3–5 kandidat terbaik beserta alasan konkret kecocokannya. | Tersedia input bahasa natural di halaman Matchmaking. AI membaca data kandidat (`users` / `/api/matchmaking`), memilih 3–5 kandidat terbaik dengan skor kecocokan, alasan berbasis fakta profil, saran peran, dan tombol "Undang" yang meneruskan peran & catatan alasan ke modal undangan. |
 | **US-06** | Undangan Formal (**P0**) | Sebagai mahasiswa, saya ingin mengajak orang lain ke tim saya tanpa canggung via DM IG/WA. | Terdapat tombol "Undang" yang membuka Form (Pilih Lomba, Peran). Ada opsi "Terima/Tolak". | 
 | **US-07** | Rapor Kolaborasi (**P1**) | Sebagai pengguna, saya ingin menilai rekan setim pasca-lomba agar ketahuan jika *free rider*. | Terdapat UI Form *Peer Review* (Bintang 1-5 dan teks ulasan) yang tampil di profil publik. | 
 
@@ -62,6 +63,13 @@
 * **Requirement:** Jika *toggle* "Open to Collaborate" aktif, muncul titik hijau (*Green Light*).
 * **Edge Case Handling:** Jika pengguna menerima undangan dan menekan "Terima", sistem frontend otomatis meredupkan (*disable*) tombol *toggle* agar tidak di-spam undangan baru.
 
+### FR-5: AI Teammate Matcher & Alasan Kecocokan (Halaman Matchmaking)
+* **Requirement:** Pengguna dapat menuliskan kebutuhan tim dalam bahasa natural (contoh: *"Aku butuh anak backend yang paham Node.js buat lomba hackathon fintech"*). Sistem mengirimkan daftar kandidat dari data pengguna (`users.json` / endpoint `/api/matchmaking`) ke layanan AI (Groq) melalui *server-side route* (`/api/ai/teammate-match`) untuk memilih 3–5 kandidat terbaik lengkap dengan skor kecocokan, alasan konkret berbasis fakta profil, dan saran peran. Hasilnya terhubung langsung dengan modal Undangan Formal (US-06) sehingga peran dan catatan alasan otomatis terisi untuk mengurangi rasa canggung.
+* **Edge Case Handling:**
+  * Validasi input klien & server (minimal 10 karakter, maksimal 500 karakter) dengan pesan validasi *inline*.
+  * Menampilkan *Skeleton Loading* saat AI memproses dan *Error State* dengan tombol "Coba Lagi" jika API key Groq belum dikonfigurasi (`GROQ_API_KEY`), kuota/rate limit tercapai, atau terjadi *timeout*.
+  * *Anti-halusinasi & Privasi:* Output AI disaring di server agar hanya merujuk pada `id` kandidat yang valid dari data direktori dan tidak pernah mengirimkan data sensitif (`email`, `NIM`) maupun mengekspos `GROQ_API_KEY` ke sisi klien.
+
 ## 6. Non-Functional Requirements (UX & Performa Front-End)
 * **Clutter-Free Interface:** Menerapkan prinsip *generous whitespace* untuk mencegah beban kognitif.
 * **Visual Validation:** *Skill* teknis/portofolio harus disimbolkan dengan logo asli (LinkedIn, GitHub) untuk *Trust*.
@@ -74,7 +82,7 @@ Pembangunan antarmuka meliputi:
 2. **Halaman Dashboard Overview:** Ringkasan status pengguna, notifikasi, dan *quick stats*.
 3. **Halaman Aggregator:** *Hero*, *Quick Filters*, *Cards* Lomba.
 4. **Halaman Detail Lomba:** Penjelasan lomba dan CTA Cari Rekan.
-5. **Halaman Matchmaking:** *Search Engine* UI, Filter Panel, *User Cards*.
+5. **Halaman Matchmaking:** *Search Engine* UI, Filter Panel, **AI Teammate Matcher (bahasa natural + alasan kecocokan)**, *User Cards*.
 6. **Halaman Profil:** Identitas, *Skill Tags*, Portofolio, *Availability Toggle*.
 7. **Halaman Inbox:** List Notifikasi Terima/Tolak Undangan.
 
@@ -84,6 +92,7 @@ Pembangunan antarmuka meliputi:
 * **Framework Utama:** React.js / Vue.js / Next.js (Sesuai kesepakatan kelompok).
 * **Styling:** Modern CSS (Flexbox & Grid) dipadukan dengan Tailwind CSS atau Bootstrap.
 * **HTTP Client:** Menggunakan `Fetch API` atau `Axios`.
+* **AI Service (Matchmaking):** Menggunakan **Groq API** (`llama-3.3-70b-versatile`) melalui Next.js Route Handler (`/api/ai/teammate-match`) dengan kredensial server-side (`GROQ_API_KEY`, `GROQ_MODEL`) di `.env.local`.
 * **Data Source:** Menggunakan **Mock API** (file `.json` lokal di folder `/public/data/` atau platform *mocking* seperti JSONPlaceholder) untuk simulasi pengambilan data dinamis (Lomba, User, Undangan).
 
 ### 8.2. Struktur Halaman (7 Halaman Terkoneksi)
@@ -92,7 +101,7 @@ Aplikasi mematuhi syarat UTS (5-7 halaman) yang saling terhubung menggunakan *Ro
 2. `/dashboard` : Overview metrik pengguna pasca-login.
 3. `/lomba` : Aggregator Feed yang mem-fetch data dari `lomba.json`.
 4. `/lomba/:id` : Detail Lomba spesifik.
-5. `/matchmaking` : Direktori pencarian rekan tim (fetch data dari `users.json`).
+5. `/matchmaking` : Direktori pencarian rekan tim (fetch data dari `users.json` / `/api/matchmaking`) & **AI Teammate Matcher** (`/api/ai/teammate-match`).
 6. `/profil/:id` : Profil publik portofolio dan reputasi rekan.
 7. `/inbox` : Manajemen undangan kolaborasi masuk/keluar.
 

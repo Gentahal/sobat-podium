@@ -19,9 +19,14 @@ function InviteModalContent({
   receiver,
   defaultCompetitionId,
   defaultRole,
+  messageNote,
   onClose,
   onSent,
 }) {
+  // Catatan tambahan (mis. alasan kecocokan dari AI Matcher) ditempel di akhir pesan
+  const withNote = (text) =>
+    messageNote ? `${text}${text ? "\n\n" : ""}${messageNote}` : text;
+
   const [options, setOptions] = useState({
     competitions: [],
     suggestedRoles: [],
@@ -60,11 +65,13 @@ function InviteModalContent({
         setRole(initialRole);
         setTemplateId(templates[0]?.id || "");
         setMessage(
-          fillInvitationTemplate(templates[0]?.template, {
-            receiverName: receiver?.name,
-            competitionTitle: initialCompetition?.title,
-            role: initialRole,
-          })
+          withNote(
+            fillInvitationTemplate(templates[0]?.template, {
+              receiverName: receiver?.name,
+              competitionTitle: initialCompetition?.title,
+              role: initialRole,
+            })
+          )
         );
       })
       .catch((err) => {
@@ -92,11 +99,13 @@ function InviteModalContent({
       (c) => String(c.id) === String(nextCompetitionId)
     );
     setMessage(
-      fillInvitationTemplate(tpl.template, {
-        receiverName: receiver?.name,
-        competitionTitle: comp?.title,
-        role: nextRole,
-      })
+      withNote(
+        fillInvitationTemplate(tpl.template, {
+          receiverName: receiver?.name,
+          competitionTitle: comp?.title,
+          role: nextRole,
+        })
+      )
     );
   };
 
