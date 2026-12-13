@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, CheckCircle2 } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
@@ -17,6 +17,7 @@ import {
   formatRating,
   invitationsApi,
 } from "@/lib/api";
+import { filterCandidatesBySkills } from "@/lib/competition";
 import { useAuth } from "@/lib/useAuth";
 
 const ROLE_LABELS = {
@@ -56,9 +57,10 @@ export default function BuatTimPage() {
   const { user, ready } = useAuth();
   const [toastMessage, setToastMessage] = useState(null);
   const [competitions, setCompetitions] = useState(null); // null = memuat
-  const [candidates, setCandidates] = useState([]);
+  const [rawCandidates, setRawCandidates] = useState([]);
   const [candidatesStatus, setCandidatesStatus] = useState("idle");
   const [formSpec, setFormSpec] = useState(null);
+  const [skillFilter, setSkillFilter] = useState(null); // { competitionId, skills }
 
   const showToast = (message) => {
     setToastMessage(message);
@@ -96,15 +98,23 @@ export default function BuatTimPage() {
     (c) => c.id === selectedCompetitionId
   );
 
+  const activeSkills = useMemo(() => {
+    if (skillFilter?.competitionId === selectedCompetitionId) {
+      return skillFilter.skills;
+    }
+    return selectedCompetition?.requiredSkills || [];
+  }, [skillFilter, selectedCompetitionId, selectedCompetition]);
+
   // Rekomendasi kandidat berbasis skill lomba (GET /lomba/:id/recommendations)
+  // ponytail: client-side filter over limit=50 pool; move skills query param to BE if open candidates exceed 50
   useEffect(() => {
     if (!selectedCompetitionId) return;
     let active = true;
     competitionsApi
-      .getRecommendations(selectedCompetitionId, { openOnly: true, limit: 4 })
+      .getRecommendations(selectedCompetitionId, { openOnly: true, limit: 50 })
       .then((res) => {
         if (!active) return;
-        setCandidates((res?.recommendations || []).map(mapRecommendation));
+        setRawCandidates(res?.recommendations || []);
         setCandidatesStatus("loaded");
       })
       .catch(() => {
@@ -114,6 +124,16 @@ export default function BuatTimPage() {
       active = false;
     };
   }, [selectedCompetitionId]);
+
+  const filteredCandidates = useMemo(
+    () => filterCandidatesBySkills(rawCandidates, activeSkills),
+    [rawCandidates, activeSkills]
+  );
+
+  const candidates = useMemo(
+    () => filteredCandidates.slice(0, 4).map(mapRecommendation),
+    [filteredCandidates]
+  );
 
   const handlePublish = () => {
     document
@@ -251,23 +271,59 @@ export default function BuatTimPage() {
                 key={`skills-${selectedCompetitionId}`}
                 initialSkills={selectedCompetition?.requiredSkills || []}
                 availableSkills={selectedCompetition?.requiredSkills || []}
+                selectedSkills={activeSkills}
+                matchedCount={
+                  candidatesStatus === "loaded"
+                    ? filteredCandidates.length
+                    : undefined
+                }
+                onSkillsChange={(skills) =>
+                  setSkillFilter({
+                    competitionId: selectedCompetitionId,
+                    skills,
+                  })
+                }
               />
 
               {/* Candidate Matching Recommendations */}
               {candidatesStatus === "loaded" && candidates.length === 0 ? (
                 <section
                   aria-label="Rekomendasi Kandidat"
-                  className="bg-white rounded-3xl border border-gray-200/90 shadow-sm p-5 sm:p-6 text-xs text-gray-500"
+                  className="bg-white rounded-3xl border border-gray-200/90 shadow-sm p-5 sm:p-6 space-y-3 text-xs text-gray-500"
                 >
-                  Belum ada kandidat Open to Collaborate yang cocok untuk lomba ini.{" "}
-                  <Link href="/matchmaking" className="font-bold text-[#0C0C20] hover:text-[#D89201]">
-                    Cari manual di Matchmaking ↗
-                  </Link>
+                  <p>
+                    {activeSkills.length > 0 && rawCandidates.length > 0
+                      ? `Belum ada kandidat Open to Collaborate yang cocok dengan skill terpilih (${activeSkills.join(", ")}).`
+                      : "Belum ada kandidat Open to Collaborate yang cocok untuk lomba ini."}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {activeSkills.length > 0 && rawCandidates.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSkillFilter({
+                            competitionId: selectedCompetitionId,
+                            skills: [],
+                          })
+                        }
+                        className="px-3.5 py-1.5 rounded-full bg-[#FEDC8A] hover:bg-[#FEC008] text-[#0C0C20] font-bold transition-colors cursor-pointer"
+                      >
+                        Tampilkan Semua Kandidat ({rawCandidates.length})
+                      </button>
+                    )}
+                    <Link
+                      href="/matchmaking"
+                      className="font-bold text-[#0C0C20] hover:text-[#D89201]"
+                    >
+                      Cari manual di Matchmaking ↗
+                    </Link>
+                  </div>
                 </section>
               ) : (
                 <CandidateRecommendations
                   key={`candidates-${selectedCompetitionId}`}
                   candidates={candidates}
+                  totalMatched={filteredCandidates.length}
                   onInviteCandidate={handleInviteCandidate}
                 />
               )}

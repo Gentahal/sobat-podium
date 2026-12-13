@@ -33,8 +33,14 @@ export default function CandidateRecommendations({
     },
   ],
   onInviteCandidate,
+  totalMatched,
   className = "",
 }) {
+  const remaining =
+    typeof totalMatched === "number"
+      ? Math.max(0, totalMatched - candidates.length)
+      : null;
+
   return (
     <section
       aria-label="Rekomendasi Kandidat"
@@ -45,14 +51,14 @@ export default function CandidateRecommendations({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
             </div>
             <h3 className="text-sm sm:text-base font-bold text-gray-900 tracking-tight">
               Rekomendasi Kandidat Cocok
             </h3>
           </div>
           {/* Active green status indicator */}
-          <span className="relative flex h-2.5 w-2.5">
+          <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#10B981]" />
           </span>
@@ -80,8 +86,10 @@ export default function CandidateRecommendations({
           href="/matchmaking"
           className="font-bold text-gray-900 hover:text-[#D89201] inline-flex items-center gap-0.5 transition-colors cursor-pointer"
         >
-          Lihat 24 Kandidat Lainnya
-          <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" />
+          {remaining && remaining > 0
+            ? `Lihat ${remaining} Kandidat Lainnya`
+            : "Eksplor di Matchmaking"}
+          <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
         </Link>
       </div>
     </section>

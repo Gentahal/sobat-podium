@@ -17,39 +17,45 @@ export default function SkillSelection({
     "Business Model",
     "User Research",
   ],
+  selectedSkills: controlledSelectedSkills,
+  matchedCount,
   onSkillsChange,
   className = "",
 }) {
-  const [selectedSkills, setSelectedSkills] = useState(initialSkills);
+  const [internalSelected, setInternalSelected] = useState(initialSkills);
+  const selectedSkills = controlledSelectedSkills ?? internalSelected;
   const [allSkills, setAllSkills] = useState(availableSkills);
   const [isAdding, setIsAdding] = useState(false);
   const [newSkillText, setNewSkillText] = useState("");
 
-  const toggleSkill = (skill) => {
-    let updated;
-    if (selectedSkills.includes(skill)) {
-      updated = selectedSkills.filter((s) => s !== skill);
-    } else {
-      updated = [...selectedSkills, skill];
-    }
-    setSelectedSkills(updated);
+  const updateSelected = (updated) => {
+    if (controlledSelectedSkills === undefined) setInternalSelected(updated);
     onSkillsChange?.(updated);
+  };
+
+  const toggleSkill = (skill) => {
+    const updated = selectedSkills.includes(skill)
+      ? selectedSkills.filter((s) => s !== skill)
+      : [...selectedSkills, skill];
+    updateSelected(updated);
   };
 
   const handleAddSkill = (e) => {
     e.preventDefault();
-    if (!newSkillText.trim()) {
+    const cleanSkill = newSkillText.trim();
+    if (!cleanSkill) {
       setIsAdding(false);
       return;
     }
-    const cleanSkill = newSkillText.trim();
-    if (!allSkills.includes(cleanSkill)) {
-      setAllSkills([...allSkills, cleanSkill]);
+    const existing = allSkills.find(
+      (s) => s.toLowerCase() === cleanSkill.toLowerCase()
+    );
+    const skillLabel = existing || cleanSkill;
+    if (!existing) {
+      setAllSkills([...allSkills, skillLabel]);
     }
-    if (!selectedSkills.includes(cleanSkill)) {
-      const updated = [...selectedSkills, cleanSkill];
-      setSelectedSkills(updated);
-      onSkillsChange?.(updated);
+    if (!selectedSkills.includes(skillLabel)) {
+      updateSelected([...selectedSkills, skillLabel]);
     }
     setNewSkillText("");
     setIsAdding(false);
@@ -64,7 +70,7 @@ export default function SkillSelection({
       <div>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Tag className="w-4 h-4 text-gray-800 shrink-0" />
+            <Tag className="w-4 h-4 text-gray-800 shrink-0" aria-hidden="true" />
             <h3 className="text-sm sm:text-base font-bold text-gray-900 tracking-tight">
               Pilih Syarat Skill Tags
             </h3>
@@ -94,11 +100,18 @@ export default function SkillSelection({
             <input
               type="text"
               autoFocus
+              aria-label="Tambah skill baru"
               value={newSkillText}
               onChange={(e) => setNewSkillText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setNewSkillText("");
+                  setIsAdding(false);
+                }
+              }}
               onBlur={handleAddSkill}
               placeholder="Ketik skill..."
-              className="px-3 py-1 text-xs border border-[#D89201] rounded-full focus:outline-none focus:ring-1 focus:ring-[#D89201] w-28 bg-white"
+              className="px-3 py-1 text-xs border border-[#D89201] rounded-full focus:outline-none focus:ring-2 focus:ring-[#D89201] w-28 bg-white"
             />
           </form>
         ) : (
@@ -109,10 +122,14 @@ export default function SkillSelection({
       {/* Bottom Info Bar */}
       <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs">
         <span className="text-gray-500">
-          Kandidat dengan {selectedSkills.length} skill ini diprioritaskan
+          {selectedSkills.length > 0
+            ? `Kandidat dengan ${selectedSkills.length} skill ini diprioritaskan`
+            : "Menampilkan semua kandidat siap kolaborasi"}
         </span>
         <span className="font-bold text-[#92400E]">
-          14 Kandidat Siap
+          {typeof matchedCount === "number"
+            ? `${matchedCount} Kandidat Siap`
+            : "Memuat..."}
         </span>
       </div>
     </section>
