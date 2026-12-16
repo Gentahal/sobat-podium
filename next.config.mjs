@@ -1,3 +1,5 @@
+import { resolveBackendUrl } from "./lib/backend-url.mjs";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   cacheComponents: true,
@@ -20,7 +22,7 @@ const nextConfig = {
     ],
   },
   async rewrites() {
-    const backendUrl = process.env.BACKEND_URL || "http://localhost:3001";
+    const backendUrl = resolveBackendUrl();
     return [
       {
         source: "/api/:path*",

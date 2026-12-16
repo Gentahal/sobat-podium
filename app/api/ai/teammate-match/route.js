@@ -15,11 +15,9 @@ import {
   matchTeammates,
   matchesRequestedRole,
 } from "@/lib/server/teammateMatcher";
+import { resolveBackendUrl } from "@/lib/backend-url.mjs";
 
-const BACKEND_URL = (process.env.BACKEND_URL || "http://localhost:3001").replace(
-  /\/+$/,
-  ""
-);
+const BACKEND_URL = resolveBackendUrl();
 const PAGE_LIMIT = 100;
 const MAX_PAGES = 10; // baca hingga 1000 kandidat tanpa terpotong bila backend membatasi limit per halaman
 
