@@ -17,7 +17,10 @@ import {
   formatRating,
   invitationsApi,
 } from "@/lib/api";
-import { filterCandidatesBySkills } from "@/lib/competition";
+import {
+  buildFormationSlots,
+  filterCandidatesBySkills,
+} from "@/lib/competition";
 import { useAuth } from "@/lib/useAuth";
 
 const ROLE_LABELS = {
@@ -61,6 +64,8 @@ export default function BuatTimPage() {
   const [candidatesStatus, setCandidatesStatus] = useState("idle");
   const [formSpec, setFormSpec] = useState(null);
   const [skillFilter, setSkillFilter] = useState(null); // { competitionId, skills }
+  const [roleFilter, setRoleFilter] = useState(null); // { competitionId, role }
+  const [outgoingInvitations, setOutgoingInvitations] = useState([]);
 
   const showToast = (message) => {
     setToastMessage(message);
@@ -91,6 +96,14 @@ export default function BuatTimPage() {
         }
       })
       .catch(() => setCompetitions([]));
+
+    // Undangan keluar (accepted & pending) untuk mengisi status nyata slot formasi
+    invitationsApi
+      .getInbox()
+      .then((res) =>
+        setOutgoingInvitations(Array.isArray(res?.outgoing) ? res.outgoing : [])
+      )
+      .catch(() => setOutgoingInvitations([]));
   }, [ready, user?.name]);
 
   const selectedCompetitionId = formSpec ? Number(formSpec.competition) : null;
@@ -104,6 +117,19 @@ export default function BuatTimPage() {
     }
     return selectedCompetition?.requiredSkills || [];
   }, [skillFilter, selectedCompetitionId, selectedCompetition]);
+
+  const activeRole =
+    roleFilter?.competitionId === selectedCompetitionId ? roleFilter.role : null;
+
+  const competitionInvitations = useMemo(
+    () =>
+      outgoingInvitations.filter(
+        (inv) =>
+          inv.competition?.id === selectedCompetitionId &&
+          (inv.status === "accepted" || inv.status === "pending")
+      ),
+    [outgoingInvitations, selectedCompetitionId]
+  );
 
   // Rekomendasi kandidat berbasis skill lomba (GET /lomba/:id/recommendations)
   // ponytail: client-side filter over limit=50 pool; move skills query param to BE if open candidates exceed 50
@@ -126,14 +152,22 @@ export default function BuatTimPage() {
   }, [selectedCompetitionId]);
 
   const filteredCandidates = useMemo(
-    () => filterCandidatesBySkills(rawCandidates, activeSkills),
-    [rawCandidates, activeSkills]
+    () => filterCandidatesBySkills(rawCandidates, activeSkills, activeRole),
+    [rawCandidates, activeSkills, activeRole]
   );
 
   const candidates = useMemo(
     () => filteredCandidates.slice(0, 4).map(mapRecommendation),
     [filteredCandidates]
   );
+
+  const handleSelectOpenSlot = (roleKey) => {
+    const nextRole = roleKey && activeRole === roleKey ? null : roleKey || null;
+    setRoleFilter({ competitionId: selectedCompetitionId, role: nextRole });
+    document
+      .querySelector('[aria-label="Rekomendasi Kandidat"]')
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const handlePublish = () => {
     document
@@ -150,9 +184,11 @@ export default function BuatTimPage() {
       return false;
     }
     const candidate = candidates.find((c) => c.id === candidateId);
-    const openRole = Object.entries(formSpec?.roles || {}).find(
-      ([key, on]) => on && candidate?.role?.toLowerCase().includes(key)
-    );
+    const openRole = activeRole
+      ? [activeRole]
+      : Object.entries(formSpec?.roles || {}).find(
+          ([key, on]) => on && candidate?.role?.toLowerCase().includes(key)
+        );
     const role = openRole
       ? ROLE_LABELS[openRole[0]]
       : candidate?.roleTitle || "Anggota Tim";
@@ -162,12 +198,29 @@ export default function BuatTimPage() {
     const message = personalizeMessage(formSpec?.message || defaultMessage, name);
 
     try {
-      await invitationsApi.sendInvitation({
+      const res = await invitationsApi.sendInvitation({
         receiverId: candidateId,
         competitionId: selectedCompetitionId,
         role,
         message,
       });
+      const rawCandidate = rawCandidates.find((c) => c.id === candidateId);
+      setOutgoingInvitations((prev) => [
+        {
+          id: res?.invitation?.id ?? Date.now(),
+          status: "pending",
+          role,
+          competition: { id: selectedCompetitionId },
+          receiver: {
+            id: candidateId,
+            name,
+            faculty: rawCandidate?.faculty || candidate?.major,
+            roleTitle: rawCandidate?.roleTitle || candidate?.roleTitle,
+            avatarUrl: rawCandidate?.avatarUrl || candidate?.avatar,
+          },
+        },
+        ...prev,
+      ]);
       showToast(`📩 Undangan kolaborasi formal berhasil dikirimkan ke ${name}!`);
       return true;
     } catch (err) {
@@ -176,14 +229,31 @@ export default function BuatTimPage() {
     }
   };
 
-  const leader = user
-    ? {
-        name: user.name,
-        major: user.major || user.faculty,
-        role: (user.roleTitle || "Ketua").split("/")[0].trim(),
-        avatar: user.avatarUrl,
-      }
-    : undefined;
+  const leader = useMemo(
+    () =>
+      user
+        ? {
+            name: user.name,
+            major: user.major || user.faculty,
+            role: (user.roleTitle || "Ketua").split("/")[0].trim(),
+            avatar: user.avatarUrl,
+          }
+        : undefined,
+    [user]
+  );
+
+  const formationSlots = useMemo(
+    () =>
+      buildFormationSlots({
+        leader,
+        teamSizeMax: selectedCompetition?.teamSizeMax,
+        roles: formSpec?.roles,
+        invitations: competitionInvitations,
+      }),
+    [leader, selectedCompetition?.teamSizeMax, formSpec?.roles, competitionInvitations]
+  );
+
+  const activeRoleLabel = activeRole ? ROLE_LABELS[activeRole] || activeRole : null;
 
   const competitionOptions = (competitions || []).map((c) => ({
     value: String(c.id),
@@ -239,6 +309,9 @@ export default function BuatTimPage() {
               <DarkHeroSection
                 onPublish={handlePublish}
                 leader={leader}
+                slots={formationSlots}
+                activeRoleFilter={activeRole}
+                onSelectOpenSlot={handleSelectOpenSlot}
                 publishLabel="Cari Anggota"
                 badgeText={
                   selectedCompetition
@@ -292,20 +365,30 @@ export default function BuatTimPage() {
                   className="bg-white rounded-3xl border border-gray-200/90 shadow-sm p-5 sm:p-6 space-y-3 text-xs text-gray-500"
                 >
                   <p>
-                    {activeSkills.length > 0 && rawCandidates.length > 0
-                      ? `Belum ada kandidat Open to Collaborate yang cocok dengan skill terpilih (${activeSkills.join(", ")}).`
+                    {(activeSkills.length > 0 || activeRole) && rawCandidates.length > 0
+                      ? `Belum ada kandidat Open to Collaborate yang cocok${
+                          activeRoleLabel ? ` untuk peran ${activeRoleLabel}` : ""
+                        }${
+                          activeSkills.length > 0 && !activeRole
+                            ? ` dengan skill terpilih (${activeSkills.join(", ")})`
+                            : ""
+                        }.`
                       : "Belum ada kandidat Open to Collaborate yang cocok untuk lomba ini."}
                   </p>
                   <div className="flex flex-wrap items-center gap-3">
-                    {activeSkills.length > 0 && rawCandidates.length > 0 && (
+                    {(activeSkills.length > 0 || activeRole) && rawCandidates.length > 0 && (
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          setRoleFilter({
+                            competitionId: selectedCompetitionId,
+                            role: null,
+                          });
                           setSkillFilter({
                             competitionId: selectedCompetitionId,
                             skills: [],
-                          })
-                        }
+                          });
+                        }}
                         className="px-3.5 py-1.5 rounded-full bg-[#FEDC8A] hover:bg-[#FEC008] text-[#0C0C20] font-bold transition-colors cursor-pointer"
                       >
                         Tampilkan Semua Kandidat ({rawCandidates.length})
@@ -324,6 +407,13 @@ export default function BuatTimPage() {
                   key={`candidates-${selectedCompetitionId}`}
                   candidates={candidates}
                   totalMatched={filteredCandidates.length}
+                  activeRoleLabel={activeRoleLabel}
+                  onClearRoleFilter={() =>
+                    setRoleFilter({
+                      competitionId: selectedCompetitionId,
+                      role: null,
+                    })
+                  }
                   onInviteCandidate={handleInviteCandidate}
                 />
               )}

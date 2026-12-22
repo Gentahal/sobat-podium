@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Sparkles, ArrowUpRight } from "lucide-react";
+import { Sparkles, ArrowUpRight, X } from "lucide-react";
 import CandidateCard from "../molecules/CandidateCard";
 
 /**
@@ -34,6 +34,8 @@ export default function CandidateRecommendations({
   ],
   onInviteCandidate,
   totalMatched,
+  activeRoleLabel,
+  onClearRoleFilter,
   className = "",
 }) {
   const remaining =
@@ -66,6 +68,23 @@ export default function CandidateRecommendations({
         <p className="text-xs text-gray-500 mt-1">
           Kandidat terverifikasi reputasi bebas free-rider.
         </p>
+        {activeRoleLabel && (
+          <div className="mt-2.5 flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FEDC8A]/60 border border-[#D89201]/40 text-[#0C0C20] text-[11px] font-semibold">
+              Filter peran: {activeRoleLabel}
+              {onClearRoleFilter && (
+                <button
+                  type="button"
+                  onClick={onClearRoleFilter}
+                  aria-label={`Hapus filter peran ${activeRoleLabel}`}
+                  className="p-0.5 rounded-full hover:bg-[#D89201]/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D89201]"
+                >
+                  <X className="w-3 h-3" aria-hidden="true" />
+                </button>
+              )}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Candidate List */}
