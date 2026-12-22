@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CheckCircle2, Check } from "lucide-react";
+import { CheckCircle2, Check, Loader2 } from "lucide-react";
 import Avatar from "../atoms/Avatar";
 import Badge from "../atoms/Badge";
 import Button from "../atoms/Button";
@@ -26,16 +26,25 @@ export default function CandidateCard({
   ratingText,
   metricText,
   metricType = "commitment",
+  initialInvited = false,
   onInvite,
   className = "",
 }) {
   const [invited, setInvited] = useState(false);
+  const [isInviting, setIsInviting] = useState(false);
+  const isInvited = invited || initialInvited;
 
   const handleInvite = async (e) => {
     e.stopPropagation();
-    // onInvite boleh mengembalikan false bila undangan gagal dikirim
-    const result = await onInvite?.(name, id);
-    if (result !== false) setInvited(true);
+    if (isInviting || isInvited) return;
+    setIsInviting(true);
+    try {
+      // onInvite boleh mengembalikan false bila undangan gagal dikirim
+      const result = await onInvite?.(name, id);
+      if (result !== false) setInvited(true);
+    } finally {
+      setIsInviting(false);
+    }
   };
 
   return (
@@ -75,18 +84,27 @@ export default function CandidateCard({
 
       {/* Right: Action Button */}
       <div className="shrink-0 flex items-center justify-end">
-        {invited ? (
+        {isInvited ? (
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-full">
-            <Check className="w-3.5 h-3.5" />
+            <Check className="w-3.5 h-3.5" aria-hidden="true" />
             Terkirim
           </span>
         ) : (
           <Button
             variant="instant"
-            showArrow={true}
+            showArrow={!isInviting}
+            disabled={isInviting}
+            aria-busy={isInviting}
             onClick={handleInvite}
           >
-            Undang Instan
+            {isInviting ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                Mengirim...
+              </>
+            ) : (
+              "Undang Instan"
+            )}
           </Button>
         )}
       </div>

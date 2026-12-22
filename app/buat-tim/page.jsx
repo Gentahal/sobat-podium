@@ -20,6 +20,7 @@ import {
 import {
   buildFormationSlots,
   filterCandidatesBySkills,
+  validateTeamName,
 } from "@/lib/competition";
 import { useAuth } from "@/lib/useAuth";
 
@@ -63,6 +64,7 @@ export default function BuatTimPage() {
   const [rawCandidates, setRawCandidates] = useState([]);
   const [candidatesStatus, setCandidatesStatus] = useState("idle");
   const [formSpec, setFormSpec] = useState(null);
+  const [forceValidate, setForceValidate] = useState(false);
   const [skillFilter, setSkillFilter] = useState(null); // { competitionId, skills }
   const [roleFilter, setRoleFilter] = useState(null); // { competitionId, role }
   const [outgoingInvitations, setOutgoingInvitations] = useState([]);
@@ -156,10 +158,30 @@ export default function BuatTimPage() {
     [rawCandidates, activeSkills, activeRole]
   );
 
-  const candidates = useMemo(
-    () => filteredCandidates.slice(0, 4).map(mapRecommendation),
-    [filteredCandidates]
+  const invitedCandidateIds = useMemo(
+    () => new Set(competitionInvitations.map((inv) => inv.receiver?.id).filter(Boolean)),
+    [competitionInvitations]
   );
+
+  const candidates = useMemo(
+    () =>
+      filteredCandidates.slice(0, 4).map((u) => ({
+        ...mapRecommendation(u),
+        initialInvited: invitedCandidateIds.has(u.id),
+      })),
+    [filteredCandidates, invitedCandidateIds]
+  );
+
+  const ensureValidTeamName = () => {
+    const err = validateTeamName(formSpec?.teamName);
+    if (!err) return true;
+    setForceValidate(true);
+    const input = document.getElementById("team-name");
+    input?.scrollIntoView({ behavior: "smooth", block: "center" });
+    input?.focus();
+    showToast(`⚠️ ${err}`);
+    return false;
+  };
 
   const handleSelectOpenSlot = (roleKey) => {
     const nextRole = roleKey && activeRole === roleKey ? null : roleKey || null;
@@ -170,11 +192,12 @@ export default function BuatTimPage() {
   };
 
   const handlePublish = () => {
+    if (!ensureValidTeamName()) return;
     document
       .querySelector('[aria-label="Rekomendasi Kandidat"]')
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
     showToast(
-      `🎯 Ruang rekrutmen "${formSpec?.teamName}" siap. Tim terbentuk otomatis saat kandidat menerima undanganmu.`
+      `🎯 Ruang rekrutmen "${formSpec?.teamName.trim()}" siap. Tim terbentuk otomatis saat kandidat menerima undanganmu.`
     );
   };
 
@@ -183,6 +206,7 @@ export default function BuatTimPage() {
       showToast("Pilih lomba tujuan terlebih dahulu.");
       return false;
     }
+    if (!ensureValidTeamName()) return false;
     const candidate = candidates.find((c) => c.id === candidateId);
     const openRole = activeRole
       ? [activeRole]
@@ -333,6 +357,7 @@ export default function BuatTimPage() {
                 teamName={formSpec.teamName}
                 competition={formSpec.competition}
                 competitionOptions={competitionOptions}
+                forceValidate={forceValidate}
                 onFormChange={setFormSpec}
               />
             </div>
