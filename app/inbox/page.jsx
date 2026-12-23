@@ -48,6 +48,7 @@ export default function InboxPage() {
     pendingIncomingCount: 0,
     pendingOutgoingCount: 0,
     acceptedCount: 0,
+    activeAcceptedCount: 0,
   });
   const [inboxStatus, setInboxStatus] = useState("loading");
   const [inboxError, setInboxError] = useState("");
@@ -59,6 +60,9 @@ export default function InboxPage() {
   // Modal Form Rapor Kolaborasi (US-07)
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [reviewInitialKey, setReviewInitialKey] = useState(null);
+
+  // Modal Etika Kolaborasi
+  const [isEthicsModalOpen, setIsEthicsModalOpen] = useState(false);
 
   const loadProfile = useCallback(() => {
     return profilApi
@@ -77,7 +81,17 @@ export default function InboxPage() {
       .then((res) => {
         setIncoming(Array.isArray(res?.incoming) ? res.incoming : []);
         setOutgoing(Array.isArray(res?.outgoing) ? res.outgoing : []);
-        if (res?.summary) setSummary(res.summary);
+        if (res?.summary) {
+          setSummary({
+            pendingIncomingCount: res.summary.pendingIncomingCount ?? 0,
+            pendingOutgoingCount: res.summary.pendingOutgoingCount ?? 0,
+            acceptedCount: res.summary.acceptedCount ?? 0,
+            activeAcceptedCount:
+              res.summary.activeAcceptedCount ??
+              res.summary.acceptedCount ??
+              0,
+          });
+        }
         setInboxStatus("loaded");
       })
       .catch((err) => {
@@ -104,12 +118,7 @@ export default function InboxPage() {
   }, [ready, statusFilter, loadInbox]);
 
   const handleToggleAvailability = async () => {
-    if (availabilityLocked) {
-      setAvailabilityMsg(
-        "Status terkunci selama kamu tergabung di tim lomba yang masih aktif."
-      );
-      return;
-    }
+    if (availabilityLocked) return;
     const nextState = !isAvailable;
     setIsAvailable(nextState);
     setAvailabilityMsg("");
@@ -126,13 +135,31 @@ export default function InboxPage() {
     setActionMsg("");
     try {
       const res = await invitationsApi.respondInvitation(invitationId, status);
-      setActionMsg(
+      const parts = [
         res?.message ||
-          (status === "accepted" ? "Undangan diterima." : "Undangan ditolak.")
-      );
-      await Promise.all([loadInbox(statusFilter), loadProfile()]);
+          (status === "accepted" ? "Undangan diterima." : "Undangan ditolak."),
+      ];
+      if (status === "accepted") {
+        if (res?.autoRejectedInvitationsCount > 0) {
+          parts.push(
+            `${res.autoRejectedInvitationsCount} undangan masuk lain untuk lomba ini otomatis ditolak.`
+          );
+        }
+        if (res?.cancelledOutgoingInvitationsCount > 0) {
+          parts.push(
+            `${res.cancelledOutgoingInvitationsCount} undangan keluar untuk lomba ini otomatis dibatalkan.`
+          );
+        }
+      }
+      setActionMsg(parts.join(" "));
+      await Promise.all([
+        loadInbox(statusFilter),
+        loadProfile(),
+        loadTeammates(),
+      ]);
     } catch (err) {
       setActionMsg(err?.message || "Gagal merespon undangan.");
+      await loadInbox(statusFilter);
     } finally {
       setBusyId(null);
     }
@@ -147,6 +174,7 @@ export default function InboxPage() {
       await loadInbox(statusFilter);
     } catch (err) {
       setActionMsg(err?.message || "Gagal membatalkan undangan.");
+      await loadInbox(statusFilter);
     } finally {
       setBusyId(null);
     }
@@ -159,7 +187,7 @@ export default function InboxPage() {
 
   const pendingIncomingCount = summary.pendingIncomingCount;
   const pendingReviewList = teammates.filter((t) => t.canReview);
-  const acceptedTotalCount = summary.acceptedCount;
+  const activeProjectsCount = summary.activeAcceptedCount;
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-[#0C0C20] flex flex-col justify-between selection:bg-[#FEDC8A]">
@@ -181,9 +209,8 @@ export default function InboxPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* LEFT COLUMN (Col 1-8) */}
           <div className="lg:col-span-8 space-y-5">
-            {/* Hero Banner Card*/}
+            {/* Hero Banner Card */}
             <section className="bg-[#0C0C20] rounded-[28px] p-6 sm:p-8 text-white relative overflow-clip shadow-sm flex flex-col justify-between">
-              {/* Efek Glow */}
               <div className="absolute -top-20 -right-20 w-80 h-80 bg-[#D89201]/10 rounded-full blur-3xl pointer-events-none" />
 
               <div className="relative z-10">
@@ -200,7 +227,7 @@ export default function InboxPage() {
                 </p>
               </div>
 
-              {/* Status Toggle*/}
+              {/* Status Toggle */}
               <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/10">
                 <div className="flex items-center gap-3">
                   <div
@@ -225,8 +252,14 @@ export default function InboxPage() {
                 <button
                   type="button"
                   onClick={handleToggleAvailability}
+                  disabled={availabilityLocked}
                   aria-disabled={availabilityLocked}
-                  className={`w-11 h-6 rounded-full transition-colors relative flex items-center ${
+                  title={
+                    availabilityLocked
+                      ? "Terkunci selama berada di tim lomba aktif"
+                      : "Ubah status ketersediaan"
+                  }
+                  className={`w-11 h-6 rounded-full transition-colors relative flex items-center shrink-0 ${
                     availabilityLocked ? "opacity-50 cursor-not-allowed " : "cursor-pointer "
                   }${
                     isAvailable ? "bg-[#10B981]" : "bg-white/20 hover:bg-white/30"
@@ -241,44 +274,44 @@ export default function InboxPage() {
               </div>
             </section>
 
-            {/* Tabs Navigation */}
-            <div className="bg-white rounded-[24px] p-2 flex flex-wrap items-center justify-between shadow-sm border border-gray-100">
-              <div className="flex flex-wrap gap-2">
+            {/* Tabs Navigation & Filter */}
+            <div className="bg-white rounded-[24px] p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm border border-gray-100">
+              <div className="flex flex-wrap sm:flex-nowrap gap-1.5 overflow-x-auto">
                 <button
                   type="button"
                   onClick={() => setActiveTab("masuk")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs whitespace-nowrap transition cursor-pointer ${
                     activeTab === "masuk"
                       ? "bg-[#0C0C20] text-white font-bold shadow-xs"
                       : "text-gray-600 font-semibold hover:bg-gray-50"
                   }`}
                 >
-                  <IconInbox className="w-4 h-4" /> Undangan Masuk ({incoming.length})
+                  <IconInbox className="w-3.5 h-3.5" /> Undangan Masuk ({incoming.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("terkirim")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs whitespace-nowrap transition cursor-pointer ${
                     activeTab === "terkirim"
                       ? "bg-[#0C0C20] text-white font-bold shadow-xs"
                       : "text-gray-600 font-semibold hover:bg-gray-50"
                   }`}
                 >
-                  <IconSend className="w-4 h-4" /> Undangan Terkirim ({outgoing.length})
+                  <IconSend className="w-3.5 h-3.5" /> Undangan Terkirim ({outgoing.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("rapor")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs whitespace-nowrap transition cursor-pointer ${
                     activeTab === "rapor"
                       ? "bg-[#0C0C20] text-white font-bold shadow-xs"
                       : "text-gray-500 font-semibold hover:bg-gray-50"
                   }`}
                 >
-                  <IconClipboard className="w-4 h-4" /> Menunggu Rapor ({pendingReviewList.length})
+                  <IconClipboard className="w-3.5 h-3.5" /> Menunggu Rapor ({pendingReviewList.length})
                 </button>
               </div>
-              <label className="pr-4 text-xs font-medium text-gray-500 hidden md:flex items-center gap-1 relative">
+              <label className="px-3 py-1.5 sm:py-0 text-xs font-medium text-gray-500 flex items-center gap-1 relative shrink-0 whitespace-nowrap">
                 Status:{" "}
                 <select
                   value={statusFilter}
@@ -294,7 +327,7 @@ export default function InboxPage() {
                     </option>
                   ))}
                 </select>
-                <IconChevronDown className="w-3 h-3 absolute right-4 pointer-events-none" />
+                <IconChevronDown className="w-3 h-3 absolute right-3 pointer-events-none" />
               </label>
             </div>
 
@@ -304,7 +337,7 @@ export default function InboxPage() {
                 <button
                   type="button"
                   onClick={() => setActionMsg("")}
-                  className="text-gray-400 hover:text-[#0C0C20] cursor-pointer"
+                  className="text-gray-400 hover:text-[#0C0C20] cursor-pointer shrink-0"
                 >
                   ✕
                 </button>
@@ -314,7 +347,10 @@ export default function InboxPage() {
             {inboxStatus === "loading" && (
               <div className="flex flex-col gap-4">
                 {Array.from({ length: 2 }).map((_, i) => (
-                  <div key={i} className="bg-white rounded-[24px] h-40 border border-gray-100 shadow-sm animate-pulse" />
+                  <div
+                    key={i}
+                    className="bg-white rounded-[24px] h-40 border border-gray-100 shadow-sm animate-pulse"
+                  />
                 ))}
               </div>
             )}
@@ -347,6 +383,7 @@ export default function InboxPage() {
                 )}
                 {incoming.map((inv) => {
                   const daysLeft = computeDaysLeft(inv.competition?.deadline);
+                  const isExpired = Boolean(inv.competition?.isExpired);
 
                   if (inv.status === "accepted") {
                     return (
@@ -369,10 +406,7 @@ export default function InboxPage() {
                           <div className="flex items-center justify-between mb-5">
                             <div className="flex items-center gap-3">
                               <img
-                                src={
-                                  inv.sender?.avatarUrl ||
-                                  FALLBACK_AVATAR
-                                }
+                                src={inv.sender?.avatarUrl || FALLBACK_AVATAR}
                                 alt={inv.sender?.name || "Sender"}
                                 className="w-10 h-10 rounded-full border border-gray-200 object-cover"
                               />
@@ -390,15 +424,30 @@ export default function InboxPage() {
                             </span>
                           </div>
 
-                          <div className="bg-amber-50 border border-amber-100 p-3.5 rounded-xl text-xs text-gray-700 flex gap-3 mb-5 items-start">
-                            <IconAlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                            <p className="leading-relaxed">
-                              <strong className="text-amber-800">
-                                Protokol Komitmen:
-                              </strong>{" "}
-                              Status &ldquo;Tersedia&rdquo; otomatis dinonaktifkan untuk mencegah spam undangan baru saat kamu berada dalam tim aktif hingga perlombaan selesai.
-                            </p>
-                          </div>
+                          {isExpired ? (
+                            <div className="bg-gray-50 border border-gray-200 p-3.5 rounded-xl text-xs text-gray-600 flex gap-3 mb-5 items-center justify-between">
+                              <span>
+                                <strong>Lomba Selesai:</strong> Periode kompetisi telah berakhir. Kamu bisa menilai rekan setim melalui Rapor Kolaborasi.
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setActiveTab("rapor")}
+                                className="text-[#D89201] font-bold hover:underline shrink-0 cursor-pointer"
+                              >
+                                Cek Rapor →
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="bg-amber-50 border border-amber-100 p-3.5 rounded-xl text-xs text-gray-700 flex gap-3 mb-5 items-start">
+                              <IconAlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                              <p className="leading-relaxed">
+                                <strong className="text-amber-800">
+                                  Protokol Komitmen:
+                                </strong>{" "}
+                                Status &ldquo;Tersedia&rdquo; otomatis dinonaktifkan untuk mencegah spam undangan baru saat kamu berada dalam tim aktif hingga perlombaan selesai.
+                              </p>
+                            </div>
+                          )}
 
                           <div className="flex items-center justify-between pt-1">
                             <div className="text-[10px] sm:text-[11px] text-gray-400 font-mono bg-gray-50 px-2.5 py-1.5 rounded border border-gray-100">
@@ -420,15 +469,22 @@ export default function InboxPage() {
                     return (
                       <div
                         key={inv.id}
-                        className="bg-white rounded-[24px] p-5 border border-gray-200 text-gray-500 text-xs flex items-center justify-between"
+                        className="bg-white rounded-[24px] p-5 border border-gray-200 text-gray-500 text-xs flex flex-wrap items-center justify-between gap-2"
                       >
                         <span>
                           Undangan dari <strong>{inv.sender?.name}</strong> untuk{" "}
                           <strong>{inv.competition?.title}</strong> telah ditolak.
                         </span>
-                        <span className="px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 font-semibold text-[10px]">
-                          Ditolak
-                        </span>
+                        <div className="flex items-center gap-2">
+                          {inv.respondedAt && (
+                            <span className="text-[10px] text-gray-400">
+                              {formatDate(inv.respondedAt)}
+                            </span>
+                          )}
+                          <span className="px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 font-semibold text-[10px]">
+                            Ditolak
+                          </span>
+                        </div>
                       </div>
                     );
                   }
@@ -441,10 +497,7 @@ export default function InboxPage() {
                       <div className="flex items-start justify-between mb-4">
                         <div className="flex items-center gap-3">
                           <img
-                            src={
-                              inv.sender?.avatarUrl ||
-                              FALLBACK_AVATAR
-                            }
+                            src={inv.sender?.avatarUrl || FALLBACK_AVATAR}
                             alt={inv.sender?.name || "Sender"}
                             className="w-12 h-12 rounded-full border border-gray-200 object-cover"
                           />
@@ -457,8 +510,7 @@ export default function InboxPage() {
                                 Anti Free-Rider
                               </span>
                               <span className="text-gray-500 text-[11px] font-medium flex items-center gap-1">
-                                <IconAcademic className="w-3 h-3" />{" "}
-                                {inv.sender?.faculty}
+                                <IconAcademic className="w-3 h-3" /> {inv.sender?.faculty}
                               </span>
                             </div>
                           </div>
@@ -474,12 +526,17 @@ export default function InboxPage() {
 
                       <div className="flex flex-wrap gap-2 mb-4">
                         <span className="bg-gray-50 border border-gray-200 text-gray-700 text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                          <IconTrophy className="w-3 h-3" />{" "}
-                          {inv.competition?.title}
+                          <IconTrophy className="w-3 h-3" /> {inv.competition?.title}
                         </span>
-                        <span className="bg-[#FEE2E2] border border-red-200 text-[#DC2626] text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
+                        <span
+                          className={`text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 border ${
+                            isExpired
+                              ? "bg-gray-100 border-gray-200 text-gray-500"
+                              : "bg-[#FEE2E2] border-red-200 text-[#DC2626]"
+                          }`}
+                        >
                           <IconFlame className="w-3 h-3" />{" "}
-                          {inv.competition?.isExpired ? "Lomba Ditutup" : `Sisa ${daysLeft} Hari`}
+                          {isExpired ? "Lomba Ditutup" : `Sisa ${daysLeft} Hari`}
                         </span>
                         <span className="bg-[#FEDC8A] border border-amber-200/50 text-[#0C0C20] text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
                           <IconPalette className="w-3 h-3" /> {inv.role}
@@ -493,9 +550,7 @@ export default function InboxPage() {
                       <div className="flex justify-end gap-3">
                         <button
                           type="button"
-                          onClick={() =>
-                            handleRespondInvitation(inv.id, "rejected")
-                          }
+                          onClick={() => handleRespondInvitation(inv.id, "rejected")}
                           disabled={busyId === inv.id}
                           className="px-5 py-2.5 rounded-xl text-xs font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 transition cursor-pointer disabled:opacity-60"
                         >
@@ -503,11 +558,10 @@ export default function InboxPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() =>
-                            handleRespondInvitation(inv.id, "accepted")
-                          }
-                          disabled={busyId === inv.id}
-                          className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#D89201] text-[#0C0C20] hover:bg-[#FEC008] transition flex items-center gap-2 cursor-pointer shadow-2xs disabled:opacity-60"
+                          onClick={() => handleRespondInvitation(inv.id, "accepted")}
+                          disabled={busyId === inv.id || isExpired}
+                          title={isExpired ? "Pendaftaran lomba sudah ditutup" : undefined}
+                          className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#D89201] text-[#0C0C20] hover:bg-[#FEC008] transition flex items-center gap-2 cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <IconUserCheck className="w-3.5 h-3.5" /> Terima &amp; Gabung
                         </button>
@@ -542,13 +596,10 @@ export default function InboxPage() {
                       key={inv.id}
                       className="bg-white rounded-[24px] p-5 sm:p-6 border border-gray-100 shadow-sm"
                     >
-                      <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-start justify-between mb-3 gap-2">
                         <div className="flex items-center gap-3">
                           <img
-                            src={
-                              inv.receiver?.avatarUrl ||
-                              FALLBACK_AVATAR
-                            }
+                            src={inv.receiver?.avatarUrl || FALLBACK_AVATAR}
                             alt={inv.receiver?.name || "Receiver"}
                             className="w-11 h-11 rounded-full border border-gray-200 object-cover"
                           />
@@ -561,17 +612,24 @@ export default function InboxPage() {
                             </p>
                           </div>
                         </div>
-                        <span
-                          className={`text-[10px] font-bold px-3 py-1 rounded-full uppercase ${
-                            inv.status === "accepted"
-                              ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                              : inv.status === "rejected"
-                              ? "bg-red-50 text-red-600 border border-red-200"
-                              : "bg-amber-50 text-amber-700 border border-amber-200"
-                          }`}
-                        >
-                          {STATUS_LABELS[inv.status] || inv.status}
-                        </span>
+                        <div className="flex flex-col items-end gap-1">
+                          <span
+                            className={`text-[10px] font-bold px-3 py-1 rounded-full uppercase ${
+                              inv.status === "accepted"
+                                ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                                : inv.status === "rejected"
+                                ? "bg-red-50 text-red-600 border border-red-200"
+                                : "bg-amber-50 text-amber-700 border border-amber-200"
+                            }`}
+                          >
+                            {STATUS_LABELS[inv.status] || inv.status}
+                          </span>
+                          {inv.respondedAt && (
+                            <span className="text-[10px] text-gray-400">
+                              {formatDate(inv.respondedAt)}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       <div className="text-xs font-semibold text-gray-700 mb-2">
@@ -588,7 +646,7 @@ export default function InboxPage() {
                             type="button"
                             onClick={() => handleCancelOutgoing(inv.id)}
                             disabled={busyId === inv.id}
-                            className="px-4 py-2 rounded-xl text-xs font-bold text-red-600 border border-red-200 hover:bg-red-50 transition cursor-pointer"
+                            className="px-4 py-2 rounded-xl text-xs font-bold text-red-600 border border-red-200 hover:bg-red-50 transition cursor-pointer disabled:opacity-60"
                           >
                             Batalkan Undangan
                           </button>
@@ -654,8 +712,7 @@ export default function InboxPage() {
                       Belum ada rekan setim
                     </h3>
                     <p className="text-xs text-gray-500 mt-1">
-                      Rekan akan muncul di sini setelah kamu tergabung dalam tim lomba. Rapor
-                      Kolaborasi bisa diisi setelah deadline lomba lewat.
+                      Rekan akan muncul di sini setelah kamu tergabung dalam tim lomba. Rapor Kolaborasi bisa diisi setelah deadline lomba lewat.
                     </p>
                   </div>
                 )}
@@ -680,7 +737,7 @@ export default function InboxPage() {
                     <div className="text-[#0C0C20] bg-white border border-gray-200 shadow-2xs p-1.5 rounded-lg">
                       <IconInbox className="w-3.5 h-3.5" />
                     </div>
-                    <span className="text-[9px] font-extrabold text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-100 uppercase tracking-wider">
+                    <span className="text-[9px] font-extrabold text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-100 uppercase tracking-wider whitespace-nowrap">
                       Aktif
                     </span>
                   </div>
@@ -697,7 +754,7 @@ export default function InboxPage() {
                     <div className="text-gray-500 bg-white border border-gray-200 shadow-2xs p-1.5 rounded-lg">
                       <IconSend className="w-3.5 h-3.5" />
                     </div>
-                    <span className="text-[9px] font-extrabold text-gray-500 bg-gray-100 px-2 py-0.5 rounded border border-gray-200 uppercase tracking-wider">
+                    <span className="text-[9px] font-extrabold text-gray-500 bg-gray-100 px-2 py-0.5 rounded border border-gray-200 uppercase tracking-wider whitespace-nowrap">
                       Pending
                     </span>
                   </div>
@@ -714,12 +771,12 @@ export default function InboxPage() {
                     <div className="text-[#10B981] bg-emerald-50 border border-emerald-100 shadow-2xs p-1.5 rounded-lg">
                       <IconUsers className="w-3.5 h-3.5" />
                     </div>
-                    <span className="text-[9px] font-extrabold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 uppercase tracking-wider">
-                      {acceptedTotalCount} Tim
+                    <span className="text-[9px] font-extrabold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 uppercase tracking-wider whitespace-nowrap">
+                      {activeProjectsCount} Tim
                     </span>
                   </div>
                   <div className="text-2xl font-black text-[#0C0C20] mb-0.5 tracking-tight">
-                    {acceptedTotalCount}
+                    {activeProjectsCount}
                   </div>
                   <div className="text-[10px] font-semibold text-gray-500">
                     Proyek Berjalan
@@ -731,8 +788,8 @@ export default function InboxPage() {
                     <div className="text-[#D89201] bg-[#FEDC8A] border border-amber-200 shadow-2xs p-1.5 rounded-lg">
                       <IconStar className="w-3.5 h-3.5 fill-[#D89201]" />
                     </div>
-                    <span className="text-[9px] font-extrabold text-[#D89201] bg-amber-50 px-2 py-0.5 rounded border border-amber-200 uppercase tracking-wider">
-                      Skor Rata-rata
+                    <span className="text-[9px] font-extrabold text-[#D89201] bg-amber-50 px-2 py-0.5 rounded border border-amber-200 uppercase tracking-wider whitespace-nowrap">
+                      Rata-rata
                     </span>
                   </div>
                   <div className="text-2xl font-black text-[#0C0C20] mb-0.5 tracking-tight">
@@ -773,7 +830,10 @@ export default function InboxPage() {
             </article>
 
             {/* Etika Kolaborasi */}
-            <div className="bg-white rounded-[24px] p-5 shadow-sm border border-gray-100 flex items-center justify-between hover:border-gray-200 transition-all cursor-pointer">
+            <div
+              onClick={() => setIsEthicsModalOpen(true)}
+              className="bg-white rounded-[24px] p-5 shadow-sm border border-gray-100 flex items-center justify-between hover:border-gray-200 transition-all cursor-pointer"
+            >
               <div className="flex items-center gap-3">
                 <div className="text-[#D89201] bg-amber-50 p-2 rounded-xl border border-amber-100">
                   <IconHandshake className="w-4 h-4" />
@@ -804,6 +864,62 @@ export default function InboxPage() {
         }}
       />
 
+      {/* Modal Etika Kolaborasi */}
+      {isEthicsModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setIsEthicsModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-[28px] max-w-lg w-full p-6 sm:p-7 shadow-xl border border-gray-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div className="flex items-center gap-3">
+                <div className="text-[#D89201] bg-amber-50 p-2.5 rounded-xl border border-amber-100">
+                  <IconHandshake className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base text-[#0C0C20]">
+                    Etika Kolaborasi
+                  </h3>
+                  <p className="text-xs text-gray-500">
+                    Pakta Integritas Podium 2026
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsEthicsModalOpen(false)}
+                className="text-gray-400 hover:text-[#0C0C20] cursor-pointer text-lg leading-none"
+              >
+                ✕
+              </button>
+            </div>
+
+            <ul className="space-y-3 text-xs text-gray-700 leading-relaxed mb-6">
+              <li className="bg-gray-50 border border-gray-100 rounded-xl p-3">
+                <strong className="text-[#0C0C20]">1. Komitmen Tim Aktif:</strong> Saat menerima undangan, kamu berkomitmen menyelesaikan lomba dan status <em>Open to Collaborate</em> otomatis dinonaktifkan agar tidak terjadi tumpang tindih tim.
+              </li>
+              <li className="bg-gray-50 border border-gray-100 rounded-xl p-3">
+                <strong className="text-[#0C0C20]">2. Transparansi &amp; Profesionalitas:</strong> Tolak undangan secara sopan melalui sistem jika belum cocok, tanpa <em>ghosting</em>.
+              </li>
+              <li className="bg-gray-50 border border-gray-100 rounded-xl p-3">
+                <strong className="text-[#0C0C20]">3. Anti Free-Rider:</strong> Setiap anggota wajib berkontribusi sesuai peran yang disepakati. Reputasi dinilai secara objektif melalui Rapor Kolaborasi setelah lomba selesai.
+              </li>
+            </ul>
+
+            <button
+              type="button"
+              onClick={() => setIsEthicsModalOpen(false)}
+              className="w-full bg-[#0C0C20] text-white font-bold py-3 rounded-xl hover:bg-gray-800 transition-colors text-xs cursor-pointer"
+            >
+              Saya Mengerti
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Footer */}
       <footer className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 text-xs text-gray-400 text-center sm:text-left border-t border-gray-200/50 mt-12">
         © 2026 SobatPodium. Platform Agregator Kompetisi Mahasiswa Indonesia
@@ -812,66 +928,200 @@ export default function InboxPage() {
   );
 }
 
-/* =========================================
-   INLINE SVG COMPONENTS 
-   ========================================= */
-const IconUsers = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-);
-const IconChevronRight = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="9 18 15 12 9 6"></polyline></svg>
-);
-const IconChevronDown = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="6 9 12 15 18 9"></polyline></svg>
-);
-const IconShield = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-);
-const IconArrowRight = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-);
-const IconInbox = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
-);
-const IconSend = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-);
-const IconClipboard = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
-);
-const IconAcademic = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-);
-const IconStar = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-);
-const IconTrophy = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M8 21h8M12 17v4M7 4h10M5 4v5c0 3.87 3.13 7 7 7s7-3.13 7-7V4M3 4h2v5H3zM19 4h2v5h-2z"></path></svg>
-);
-const IconFlame = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
-);
-const IconPalette = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="13.5" cy="5.5" r="1.5"></circle><circle cx="8.5" cy="8.5" r="1.5"></circle><circle cx="8.5" cy="14.5" r="1.5"></circle><circle cx="13.5" cy="17.5" r="1.5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>
-);
-const IconUserCheck = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
-);
-const IconCheckCircle = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-);
-const IconTrendingUp = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
-);
-const IconAlertTriangle = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-);
-const IconChart = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-);
-const IconDocument = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-);
-const IconHandshake = ({ className }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0z"></path><path d="M16.5 8.5L8 17"></path><path d="M7.5 11.5L12 16"></path><path d="M11 7l5 5"></path></svg>
-);
+/* ============================================================================
+ * ICONS
+ * ============================================================================ */
+
+function IconShield({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    </svg>
+  );
+}
+
+function IconArrowRight({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
+  );
+}
+
+function IconInbox({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+    </svg>
+  );
+}
+
+function IconSend({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m22 2-7 20-4-9-9-4Z" />
+      <path d="M22 2 11 13" />
+    </svg>
+  );
+}
+
+function IconClipboard({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+    </svg>
+  );
+}
+
+function IconChevronDown({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+function IconChevronRight({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m9 18 6-6-6-6" />
+    </svg>
+  );
+}
+
+function IconCheckCircle({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+function IconTrendingUp({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+      <polyline points="16 7 22 7 22 13" />
+    </svg>
+  );
+}
+
+function IconAlertTriangle({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" />
+    </svg>
+  );
+}
+
+function IconAcademic({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+      <path d="M6 12v5c3 3 9 3 12 0v-5" />
+    </svg>
+  );
+}
+
+function IconStar({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+    </svg>
+  );
+}
+
+function IconTrophy({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+      <path d="M4 22h16" />
+      <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+      <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+    </svg>
+  );
+}
+
+function IconFlame({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+    </svg>
+  );
+}
+
+function IconPalette({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+      <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+      <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+      <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+      <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+    </svg>
+  );
+}
+
+function IconUserCheck({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <polyline points="16 11 18 13 22 9" />
+    </svg>
+  );
+}
+
+function IconChart({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 3v18h18" />
+      <path d="M18 17V9" />
+      <path d="M13 17V5" />
+      <path d="M8 17v-3" />
+    </svg>
+  );
+}
+
+function IconUsers({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
+function IconDocument({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+      <polyline points="14 2 14 8 20 8" />
+      <line x1="16" x2="8" y1="13" y2="13" />
+      <line x1="16" x2="8" y1="17" y2="17" />
+      <line x1="10" x2="8" y1="9" y2="9" />
+    </svg>
+  );
+}
+
+function IconHandshake({ className = "w-4 h-4" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m11 17 2 2a1 1 0 1 0 3-3" />
+      <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" />
+      <path d="m21 3 1 11h-2" />
+      <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" />
+      <path d="M3 4h8" />
+    </svg>
+  );
+}
