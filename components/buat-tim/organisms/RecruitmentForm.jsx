@@ -1,8 +1,14 @@
 import React, { useState } from "react";
-import { Edit3, Zap, Check } from "lucide-react";
+import { Edit3, Zap, Check, RotateCcw } from "lucide-react";
 import Badge from "../atoms/Badge";
 import FormField from "../molecules/FormField";
 import RoleCard from "../molecules/RoleCard";
+import { validateTeamName } from "@/lib/competition";
+
+function buildInviteTemplate(teamName, competitionLabel) {
+  const safeName = (teamName || "").trim() || "Tim Podium";
+  return `"Halo Rekan! Berdasarkan portfolio dan riwayat kompetisimu di SobatPodium, saya mengundangmu untuk bergabung dalam ${safeName} pada cabang ${competitionLabel}. Jadwal sprint mingguan fleksibel dan target podium juara 1 nasional. Mari berkolaborasi!"`;
+}
 
 /**
  * RecruitmentForm Organism Component
@@ -24,10 +30,12 @@ export default function RecruitmentForm({
   teamName: initialTeamName = "Tim UX Nusantara",
   competition: initialCompetition = "GEMASTIK XVII: Divisi UX Design (Puspresnas)",
   competitionOptions = DEFAULT_COMPETITION_OPTIONS,
+  forceValidate = false,
   onFormChange,
   className = "",
 }) {
   const [teamName, setTeamName] = useState(initialTeamName);
+  const [teamNameTouched, setTeamNameTouched] = useState(false);
   const [competition, setCompetition] = useState(initialCompetition);
   const labelOf = (value) =>
     competitionOptions.find((o) => String(o.value) === String(value))?.label ||
@@ -38,18 +46,31 @@ export default function RecruitmentForm({
   });
 
   const [isEditingMessage, setIsEditingMessage] = useState(false);
-  const [inviteMessage, setInviteMessage] = useState(
-    `"Halo Rekan! Berdasarkan portfolio dan riwayat kompetisimu di SobatPodium, saya mengundangmu untuk bergabung dalam ${teamName} pada cabang ${labelOf(initialCompetition)}. Jadwal sprint mingguan fleksibel dan target podium juara 1 nasional. Mari berkolaborasi!"`
-  );
+  // null = belum diedit manual, sehingga selalu sinkron dengan teamName & competition
+  const [customMessage, setCustomMessage] = useState(null);
 
-  const emit = (patch) =>
+  const autoMessage = buildInviteTemplate(teamName, labelOf(competition));
+  const inviteMessage = customMessage ?? autoMessage;
+  const rawTeamNameError = validateTeamName(teamName);
+  const teamNameError =
+    teamNameTouched || forceValidate ? rawTeamNameError : null;
+
+  const emit = (patch) => {
+    const nextTeamName = patch.teamName ?? teamName;
+    const nextCompetition = patch.competition ?? competition;
+    const nextMessage =
+      "message" in patch
+        ? patch.message
+        : customMessage ??
+          buildInviteTemplate(nextTeamName, labelOf(nextCompetition));
+
     onFormChange?.({
-      teamName,
-      competition,
-      roles,
-      message: inviteMessage,
-      ...patch,
+      teamName: nextTeamName,
+      competition: nextCompetition,
+      roles: patch.roles ?? roles,
+      message: nextMessage,
     });
+  };
 
   const toggleRole = (roleKey) => {
     const updated = { ...roles, [roleKey]: !roles[roleKey] };
@@ -70,8 +91,15 @@ export default function RecruitmentForm({
   };
 
   const handleMessageChange = (e) => {
-    setInviteMessage(e.target.value);
-    emit({ message: e.target.value });
+    const val = e.target.value;
+    setCustomMessage(val);
+    emit({ message: val });
+  };
+
+  const handleResetMessage = () => {
+    setCustomMessage(null);
+    setIsEditingMessage(false);
+    emit({ message: autoMessage });
   };
 
   const selectedRolesCount = Object.values(roles).filter(Boolean).length;
@@ -102,8 +130,13 @@ export default function RecruitmentForm({
         label="Nama Tim Kompetisi"
         value={teamName}
         onChange={handleTeamNameChange}
-        placeholder="Masukkan nama tim..."
-        statusBadge={<Badge variant="available">Tersedia</Badge>}
+        onBlur={() => setTeamNameTouched(true)}
+        maxLength={60}
+        placeholder="Minimal 3 karakter, mis. Tim UX Nusantara"
+        error={teamNameError}
+        statusBadge={
+          !rawTeamNameError ? <Badge variant="available">Tersedia</Badge> : null
+        }
       />
 
       {/* 2. Pilih Target Lomba & Divisi */}
@@ -147,27 +180,39 @@ export default function RecruitmentForm({
 
       {/* 4. Pratinjau Undangan Formal Otomatis */}
       <div className="space-y-2.5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-gray-900 select-none">
             Pratinjau Undangan Formal Otomatis
           </h3>
-          <button
-            type="button"
-            onClick={() => setIsEditingMessage(!isEditingMessage)}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#D89201] hover:text-[#B87A00] transition-colors cursor-pointer select-none"
-          >
-            {isEditingMessage ? (
-              <>
-                <Check className="w-3.5 h-3.5" />
-                Simpan Pesan
-              </>
-            ) : (
-              <>
-                <Edit3 className="w-3.5 h-3.5" />
-                Kustomisasi Pesan
-              </>
+          <div className="flex items-center gap-3">
+            {customMessage !== null && (
+              <button
+                type="button"
+                onClick={handleResetMessage}
+                className="inline-flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-gray-800 transition-colors cursor-pointer select-none"
+              >
+                <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                Reset
+              </button>
             )}
-          </button>
+            <button
+              type="button"
+              onClick={() => setIsEditingMessage(!isEditingMessage)}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#D89201] hover:text-[#B87A00] transition-colors cursor-pointer select-none"
+            >
+              {isEditingMessage ? (
+                <>
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  Simpan Pesan
+                </>
+              ) : (
+                <>
+                  <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Kustomisasi Pesan
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         <div className="bg-[#F9FAFB] border border-gray-200/90 rounded-2xl p-4 sm:p-5 relative transition-all">

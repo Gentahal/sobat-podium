@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Sparkles, ArrowUpRight } from "lucide-react";
+import { Sparkles, ArrowUpRight, X } from "lucide-react";
 import CandidateCard from "../molecules/CandidateCard";
 
 /**
@@ -33,8 +33,16 @@ export default function CandidateRecommendations({
     },
   ],
   onInviteCandidate,
+  totalMatched,
+  activeRoleLabel,
+  onClearRoleFilter,
   className = "",
 }) {
+  const remaining =
+    typeof totalMatched === "number"
+      ? Math.max(0, totalMatched - candidates.length)
+      : null;
+
   return (
     <section
       aria-label="Rekomendasi Kandidat"
@@ -45,14 +53,14 @@ export default function CandidateRecommendations({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
             </div>
             <h3 className="text-sm sm:text-base font-bold text-gray-900 tracking-tight">
               Rekomendasi Kandidat Cocok
             </h3>
           </div>
           {/* Active green status indicator */}
-          <span className="relative flex h-2.5 w-2.5">
+          <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#10B981]" />
           </span>
@@ -60,6 +68,23 @@ export default function CandidateRecommendations({
         <p className="text-xs text-gray-500 mt-1">
           Kandidat terverifikasi reputasi bebas free-rider.
         </p>
+        {activeRoleLabel && (
+          <div className="mt-2.5 flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FEDC8A]/60 border border-[#D89201]/40 text-[#0C0C20] text-[11px] font-semibold">
+              Filter peran: {activeRoleLabel}
+              {onClearRoleFilter && (
+                <button
+                  type="button"
+                  onClick={onClearRoleFilter}
+                  aria-label={`Hapus filter peran ${activeRoleLabel}`}
+                  className="p-0.5 rounded-full hover:bg-[#D89201]/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D89201]"
+                >
+                  <X className="w-3 h-3" aria-hidden="true" />
+                </button>
+              )}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Candidate List */}
@@ -80,8 +105,10 @@ export default function CandidateRecommendations({
           href="/matchmaking"
           className="font-bold text-gray-900 hover:text-[#D89201] inline-flex items-center gap-0.5 transition-colors cursor-pointer"
         >
-          Lihat 24 Kandidat Lainnya
-          <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" />
+          {remaining && remaining > 0
+            ? `Lihat ${remaining} Kandidat Lainnya`
+            : "Eksplor di Matchmaking"}
+          <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
         </Link>
       </div>
     </section>
