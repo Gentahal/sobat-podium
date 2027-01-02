@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/images/logo.png" alt="Logo SobatPodium" width="72" />
   <h1>SobatPodium</h1>
-  <p><strong>Platform Agregator Kompetisi &amp; Matchmaking Tim Mahasiswa Lintas Fakultas</strong></p>
+  <p><strong>Platform Kompetisi &amp; Matchmaking Tim Mahasiswa Lintas Fakultas</strong></p>
 
   <p>
     <a href="https://sobat-podium.vercel.app/">
@@ -24,7 +24,7 @@ Aplikasi ini menjawab empat kendala utama mahasiswa saat ingin mengikuti kompeti
 
 | Permasalahan | Solusi di SobatPodium |
 | --- | --- |
-| **Kebisingan Informasi (*Information Overload*)** — Info lomba sering tenggelam di grup chat. | **Aggregator / Mading Digital** yang otomatis mengurutkan kompetisi berdasarkan *deadline* terdekat dengan penanda urgensi merah (`< 3 hari`). |
+| **Kebisingan Informasi (*Information Overload*)** — Info lomba sering tenggelam di grup chat. | **Platform Kompetisi / Mading Digital** yang otomatis mengurutkan kompetisi berdasarkan *deadline* terdekat dengan penanda urgensi merah (`< 3 hari`). |
 | **Keterbatasan Relasi & Canggung DM** — Sulit mencari rekan lintas fakultas tanpa basa-basi lewat media sosial pribadi. | **Direktori Matchmaking**, **Podium AI (AI Teammate Matcher)** berbahasa natural, serta **Modal Undangan Formal** dengan template pesan terstruktur. |
 | **Ketakutan terhadap *Free Rider*** — Ragu merekrut anggota baru karena tidak tahu rekam jejak kontribusinya. | **Rapor Kolaborasi (*Peer Review*)** bintang 1–5 pasca-lomba, validasi tautan portofolio (GitHub, Behance, LinkedIn), dan penguncian otomatis status *Open to Collaborate* saat sudah bergabung di tim aktif. |
 | **Batal Ikut Lomba Karena Tidak Ada Tim** — Punya minat dan ide tetapi gagal membentuk formasi tim sebelum batas daftar. | **Ruang Rekrutmen (`/buat-tim`)** yang menyesuaikan formasi target lomba dan langsung menampilkan rekomendasi kandidat siap undang instan. |
@@ -41,7 +41,7 @@ Aplikasi ini menjawab empat kendala utama mahasiswa saat ingin mengikuti kompeti
 | No | NIM | Nama Lengkap | Fokus Kontribusi & Modul |
 | :-: | --- | --- | --- |
 | 1 | `103022400067` | **Genta Halilintar** | Setup Project, Autentikasi (`/login`, `/signup`), Dashboard (`/dashboard`), Integrasi API Backend, Podium AI (Groq API), Validasi & QA |
-| 2 | `103022400029` | **Aufa Azzaky Arief** | Aggregator Lomba (`/competition`), Detail Lomba (`/competition/[id]`), Komponen Navbar & Filtering Lomba |
+| 2 | `103022400029` | **Aufa Azzaky Arief** | Halaman Lomba (`/competition`), Detail Lomba (`/competition/[id]`), Komponen Navbar & Filtering Lomba |
 | 3 | `103022400119` | **Daniartha Wikus Nugroho** | Halaman Buat Tim / Ruang Rekrutmen (`/buat-tim`), Detail Tim & Sinkronisasi Template Undangan |
 | 4 | `103022400024` | **Faras Aulia Prake** | Halaman Inbox Undangan (`/inbox`), Sinkronisasi Tim Aktif & Modal Etika Kolaborasi |
 | 5 | `103022400018` | **Muhammad Zaidan Ramadhan** | Modul Profil Saya, Profil Publik & Kustomisasi Profil (`/profil`, `/profil/[id]`, `/profil/edit`), Validasi Profil & Ulasan |
@@ -71,11 +71,11 @@ Seluruh tangkapan layar di bawah ini diambil langsung dari versi *live* di [http
 
 ---
 
-### 3. Aggregator Kompetisi / Mading Digital (`/competition`)
+### 3. Halaman Kompetisi / Mading Digital (`/competition`)
 - Menampilkan **Hero Kompetisi Prioritas** dengan tenggat paling dekat serta *feed* mading digital yang selalu terurut berdasarkan urgensi.
 - Mendukung **Quick Filter Chips** (`Semua`, `Mendesak < 3 Hari`, kategori dinamis dari API), filter keahlian dari *sidebar*, indikator *countdown* merah untuk lomba dengan sisa waktu `< 3 hari`, dan metrik kurasi *real-time*.
 
-![Aggregator Lomba](docs/screenshots/04-competition-feed.webp)
+![Halaman Lomba](docs/screenshots/04-competition-feed.webp)
 
 ---
 
@@ -175,7 +175,7 @@ Seluruh tangkapan layar di bawah ini diambil langsung dari versi *live* di [http
 | `/` | Redirect otomatis ke `/login` | Publik |
 | `/login`, `/signup` | Autentikasi (Masuk & Daftar) | Publik |
 | `/dashboard` | Dashboard Overview personal | Login |
-| `/competition` | Aggregator Lomba / Mading Digital | Publik |
+| `/competition` | Halaman Lomba / Mading Digital | Publik |
 | `/competition/[id]` | Detail Lomba & Rekomendasi Rekan | Publik (rekomendasi: Login) |
 | `/competition/tersimpan` | Daftar Lomba Tersimpan | Login |
 | `/competition/kelola` | Panel Kelola Lomba (CRUD) | Organizer |
@@ -204,7 +204,7 @@ sobat-podium/
 ├── app/
 │   ├── api/ai/teammate-match/   # Route Handler server-side untuk Podium AI (Groq)
 │   ├── buat-tim/                # Halaman Ruang Rekrutmen / Buat Tim
-│   ├── competition/             # Aggregator, Detail [id], Tersimpan, & Kelola (Organizer)
+│   ├── competition/             # Halaman Lomba, Detail [id], Tersimpan, & Kelola (Organizer)
 │   ├── dashboard/               # Dashboard Bento Overview
 │   ├── inbox/                   # Undangan Masuk/Terkirim & Menunggu Rapor
 │   ├── login/ & signup/         # Halaman Autentikasi
